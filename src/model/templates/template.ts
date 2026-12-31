@@ -6,6 +6,12 @@ export interface Range {
   max: number
 }
 
+/** A line of the shopping list. */
+export interface HardwareItem {
+  name: string
+  quantity: number
+}
+
 /** A catalogue entry. Each has its own file here, and is listed in TEMPLATES. */
 export interface Template {
   label: string
@@ -17,4 +23,6 @@ export interface Template {
   options: readonly CabinetOptionId[]
   /** The cabinet's drilled panels, in the order of the panel list. */
   buildPanels: (cabinet: Cabinet, settings: Settings) => Panel[]
+  /** Hardware that cannot be counted from the holes, such as drawer runners and hanging rails. */
+  extraHardware?: (cabinet: Cabinet, settings: Settings) => HardwareItem[]
 }
