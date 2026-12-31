@@ -4,6 +4,7 @@ import { baseOneDoor } from './baseOneDoor'
 import { baseTwoDoors } from './baseTwoDoors'
 import { openShelfUnit } from './openShelfUnit'
 import { sinkBase } from './sinkBase'
+import { drawerBase } from './drawerBase'
 import type { Range, Template } from './template'
 import { wallCabinet } from './wallCabinet'
 
@@ -14,6 +15,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
   'base-two-doors': baseTwoDoors,
   'base-one-door': baseOneDoor,
   'sink-base': sinkBase,
+  'drawer-base': drawerBase,
   'wall-cabinet': wallCabinet,
   'open-shelf-unit': openShelfUnit,
 }

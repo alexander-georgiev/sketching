@@ -9,7 +9,7 @@ import {
   type Drawing,
   type TextShape,
 } from './drawing'
-import { panelDatums } from './geometry'
+import { isFace, panelDatums } from './geometry'
 import { drillHole, withHoles } from './holes'
 import { drawPanel } from './panelDrawing'
 import { generatePanels } from './panels'
@@ -59,10 +59,9 @@ function undimensioned(panel: Panel) {
   return panel.holes.filter(({ surface, position }) => {
     const has = (from: string, value: number) =>
       dimensions.some((d) => d.view === surface && d.from === from && d.value === value)
-    const inEnd = surface === 'left' || surface === 'right'
     return !(
       has(width, position.width) &&
-      (inEnd && panel.kind !== 'side'
+      (!isFace(panel, surface)
         ? has(thickness, position.thickness)
         : has(length, position.length))
     )
@@ -278,6 +277,64 @@ describe('door drawings', () => {
         }
       }
     }
+  })
+})
+
+describe('drawer base drawings', () => {
+  const drawers: Cabinet = {
+    ...base,
+    template: 'drawer-base',
+    ...TEMPLATES['drawer-base'].defaults,
+  }
+  const drawerPanels = generatePanels(drawers, DEFAULT_SETTINGS)
+  const textOf = (id: string, settings = DEFAULT_SETTINGS) =>
+    content(draw(drawerPanels.find((p) => p.id === id)!, settings)).replaceAll('\n', ' ')
+
+  it.each<[string, Partial<Cabinet>]>([
+    ['default', {}],
+    ['3 mm bottoms', { drawerBottom: 'thin' }],
+    ['lowest boxes', { drawerCount: 4, height: 548 }],
+    ['smallest', { drawerCount: 1, width: 300, height: 200, depth: 310, handleSpacing: 96 }],
+    ['largest', { drawerCount: 4, width: 1200, height: 1200, depth: 1200, handleSpacing: 224 }],
+    ['handle close to the fittings', { width: 330 }],
+    ['wide and low boxes', { drawerCount: 1, width: 1200, height: 200 }],
+    ['one high front', { drawerCount: 1 }],
+    ['no boxes', { depth: 300 }],
+  ])('dimension every hole, with no overlapping labels: %s', (_, change) => {
+    for (const panel of generatePanels({ ...drawers, ...change }, DEFAULT_SETTINGS)) {
+      const drawing = draw(panel)
+      expect(overlaps(drawing), panel.id).toEqual([])
+      expect(undimensioned(panel), panel.id).toEqual([])
+      const { left, top, right, bottom } = boundingBox(drawing.shapes)
+      expect(left >= 0 && top >= 0 && right <= 297 && bottom <= 210, panel.id).toBe(true)
+    }
+  })
+
+  it('name the faces of a box side by where they are on the drawer', () => {
+    expect(textOf('drawer-1-box-left')).toMatch(/Runner screw, outer face/)
+    expect(textOf('drawer-1-box-right')).toMatch(/Runner screw, outer face/)
+    expect(textOf('drawer-1-box-right')).toMatch(/Dowel, inner face/)
+  })
+
+  it('are unconfirmed when a size or a hole comes from the runner clearance', () => {
+    const marked = (settings: Settings) =>
+      drawerPanels
+        .filter((p) => textOf(p.id, settings).includes('Runner clearance, each side, 13 mm'))
+        .map((p) => p.id)
+    const ofEachDrawer = [1, 2, 3].flatMap((n) =>
+      ['front', 'box-front', 'box-back', 'box-bottom'].map((part) => `drawer-${n}-${part}`),
+    )
+    expect(marked(DEFAULT_SETTINGS)).toEqual(ofEachDrawer)
+    expect(textOf('drawer-1-box-bottom')).toContain('Do not cut or drill until it is checked')
+    expect(
+      marked({
+        ...DEFAULT_SETTINGS,
+        hardwareValues: {
+          ...DEFAULT_SETTINGS.hardwareValues,
+          runnerClearance: { value: 13, confirmed: true },
+        },
+      }),
+    ).toEqual([])
   })
 })
 

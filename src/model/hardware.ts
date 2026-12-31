@@ -63,7 +63,61 @@ export const HARDWARE_VALUES: Record<HardwareValueId, HardwareValueInfo> = {
     label: 'Runner clearance, each side',
     assumed: 13,
     range: { min: 5, max: 30 },
-    whyUnconfirmed: 'The supplier does not state it.',
+    whyUnconfirmed: 'The supplier’s drawing allows 12.5 to 13.5.',
+  },
+  runnerScrewHoleDiameter: {
+    label: 'Runner screw hole diameter',
+    assumed: 2.5,
+    range: { min: 1, max: 10 },
+    whyUnconfirmed: 'Not stated. This is a small pilot hole for a 3.5 mm chipboard screw.',
+  },
+  runnerScrewHoleDepth: {
+    label: 'Runner screw hole depth',
+    assumed: 10,
+    range: { min: 3, max: 16 },
+    whyUnconfirmed: 'Not stated. It has to be shorter than the screw.',
+  },
+  runner300RearScrew: {
+    label: 'Rear screw of a 300 mm runner, from the side’s front edge',
+    assumed: 295.5,
+    range: { min: 150, max: 298 },
+    whyUnconfirmed: 'The supplier’s drawing starts at 350. This follows the longer runners.',
+  },
+  boxFrontRunnerScrew: {
+    label: 'Front runner screw on a drawer box, from its front edge',
+    assumed: 40,
+    range: { min: 20, max: 140 },
+    whyUnconfirmed: 'Not stated. This is a guess from the supplier’s photos.',
+  },
+  boxRearRunnerScrew: {
+    label: 'Rear runner screw on a drawer box, from its rear edge',
+    assumed: 100,
+    range: { min: 20, max: 140 },
+    whyUnconfirmed: 'Not stated. This is a guess from the supplier’s photos.',
+  },
+  frontScrewHoleDiameter: {
+    label: 'Drawer front screw hole diameter',
+    assumed: 2.5,
+    range: { min: 1, max: 10 },
+    whyUnconfirmed: 'A small pilot hole for a 3.5 × 30 chipboard screw. No screw is chosen yet.',
+  },
+  frontScrewHoleDepth: {
+    label: 'Drawer front screw hole depth',
+    assumed: 10,
+    range: { min: 3, max: 16 },
+    whyUnconfirmed: 'A 3.5 × 30 screw goes 12 mm into the front. No screw is chosen yet.',
+  },
+  frontScrewClearance: {
+    label: 'Clearance hole for a drawer front screw',
+    assumed: 4.5,
+    range: { min: 3, max: 6 },
+    whyUnconfirmed: 'It has to let the screw turn freely. No screw is chosen yet.',
+  },
+  handleScrewClearance: {
+    label: 'Clearance hole for a handle screw’s head',
+    assumed: 12,
+    range: { min: 6, max: 15 },
+    whyUnconfirmed: 'The size of the handle’s screw heads is not stated.',
   },
   boltHoleDepth: {
     label: 'Minifix bolt hole depth in the facing panel',
@@ -79,8 +133,11 @@ export const DEFAULT_HARDWARE_VALUES = Object.fromEntries(
   HARDWARE_VALUE_IDS.map((id) => [id, { value: HARDWARE_VALUES[id].assumed, confirmed: false }]),
 ) as Record<HardwareValueId, HardwareValue>
 
-/** The values the panel's holes depend on that the owner has not confirmed yet. */
+/** The values the panel's size and holes depend on that the owner has not confirmed yet. */
 export function unconfirmedValues(panel: Panel, settings: Settings): HardwareValueId[] {
-  const used = new Set(panel.holes.flatMap((hole) => hole.dependsOn))
+  const used = new Set([
+    ...(panel.sizeDependsOn ?? []),
+    ...panel.holes.flatMap((hole) => hole.dependsOn),
+  ])
   return HARDWARE_VALUE_IDS.filter((id) => used.has(id) && !settings.hardwareValues[id].confirmed)
 }

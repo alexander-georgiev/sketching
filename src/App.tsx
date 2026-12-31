@@ -19,34 +19,39 @@ export function App() {
 
 /** Remounted for each project, which resets the camera, unfinished field edits and view options. */
 function Planner() {
-  const [showDoors, setShowDoors] = useState(true)
-  const [openDoors, setOpenDoors] = useState(false)
+  const [showFronts, setShowFronts] = useState(true)
+  const [open, setOpen] = useState(false)
   const hasCabinets = useProjectStore((s) => s.project.cabinets.length > 0)
+  const hasDrawers = useProjectStore((s) =>
+    s.project.cabinets.some((cabinet) => cabinet.template === 'drawer-base'),
+  )
+  // Without their fronts, drawer boxes can still be opened.
+  const canOpen = showFronts || hasDrawers
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <Sidebar />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <main className="relative min-h-0 min-w-0 flex-1" aria-label="3D view">
-          <Scene showDoors={showDoors} openDoors={openDoors} />
+          <Scene showFronts={showFronts} open={open} />
           {hasCabinets && (
             <div className="absolute top-3 left-3 flex gap-4 rounded bg-white px-3 py-2 text-sm">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
-                  checked={showDoors}
-                  onChange={(event) => setShowDoors(event.target.checked)}
+                  checked={showFronts}
+                  onChange={(event) => setShowFronts(event.target.checked)}
                 />
-                Show doors
+                Show doors and drawer fronts
               </label>
-              <label className={`flex items-center gap-2 ${showDoors ? '' : 'text-stone-500'}`}>
+              <label className={`flex items-center gap-2 ${canOpen ? '' : 'text-stone-500'}`}>
                 <input
                   type="checkbox"
-                  checked={openDoors}
-                  disabled={!showDoors}
-                  onChange={(event) => setOpenDoors(event.target.checked)}
+                  checked={open}
+                  disabled={!canOpen}
+                  onChange={(event) => setOpen(event.target.checked)}
                 />
-                Open doors
+                Open doors and drawers
               </label>
             </div>
           )}

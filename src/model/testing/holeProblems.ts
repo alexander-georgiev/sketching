@@ -131,13 +131,103 @@ function findHingeProblems(holes: PlacedHole[], panels: Panel[], plateHeight: nu
   return problems
 }
 
+const RUNNER_HEIGHT = 45
+
+/** Whether each runner fits level between its two screw rows, and each front fits its box. */
+function findDrawerProblems(holes: PlacedHole[], panels: Panel[], clearance: number): string[] {
+  const problems: string[] = []
+  const withPurpose = (purpose: Hole['purpose']) => holes.filter((h) => h.hole.purpose === purpose)
+  const runnerScrews = withPurpose('runner-screw')
+  const inSides = runnerScrews.filter((h) => h.panel.kind === 'side')
+  const used = new Set<PlacedHole>()
+
+  for (const box of panels.filter((p) => p.kind === 'box-side')) {
+    const report = (problem: string) => problems.push(`${box.id}: runner ${problem}`)
+    const [first, ...others] = runnerScrews.filter((h) => h.panel === box)
+    if (!first || !others.length) {
+      report('has fewer than two screws in the box')
+      continue
+    }
+    const { y } = first.opening
+    if (others.some((h) => !isClose(h.opening.y, y) || h.direction.x !== first.direction.x)) {
+      report('is not level on one face of the box')
+    }
+    if (y - RUNNER_HEIGHT / 2 < box.position.y || y + RUNNER_HEIGHT / 2 > box.position.y + box.width) {
+      report('is higher than the box')
+    }
+    // The space for the runner is on the side of the box that its screws are drilled from.
+    const partners = inSides.filter(
+      (h) =>
+        isClose(h.opening.y, y) &&
+        areOpposite(h.direction, first.direction) &&
+        isClose((first.opening.x - h.opening.x) * first.direction.x, clearance),
+    )
+    if (partners.length < 2) report(`has ${partners.length} screws in the cabinet's side`)
+    if (new Set(partners.map((h) => h.panel)).size > 1) report('is on two sides')
+    // It starts 2 behind the box's front end and is as long as the box.
+    const front = box.position.z + box.length - 2
+    for (const { opening } of partners) {
+      if (opening.z > front || opening.z < front - box.length) report('does not reach its screws')
+    }
+    for (const partner of partners) {
+      if (used.has(partner)) report('shares a screw with another')
+      used.add(partner)
+    }
+  }
+  for (const hole of inSides.filter((h) => !used.has(h))) {
+    problems.push(`${describeHole(hole)} has no runner`)
+  }
+
+  /** Whether the second hole is the first one's continuation, straight through the box's front. */
+  const continues = (inFront: PlacedHole, inBox: PlacedHole) =>
+    isClose(inFront.opening.x, inBox.opening.x) &&
+    isClose(inFront.opening.y, inBox.opening.y) &&
+    inBox.panel.kind === 'box-front' &&
+    inBox.direction.z !== 0 &&
+    isClose(inBox.hole.depth, inBox.panel.thickness) &&
+    isClose(inBox.panel.position.z + inBox.panel.thickness, inFront.panel.position.z)
+
+  const matchOneToOne = (a: PlacedHole[], b: PlacedHole[]) => {
+    for (const hole of a) {
+      const { length } = b.filter((other) => continues(hole, other))
+      if (length !== 1) problems.push(`${describeHole(hole)} has ${length} clearance holes`)
+    }
+    for (const hole of b) {
+      const { length } = a.filter((other) => continues(other, hole))
+      if (length !== 1) problems.push(`${describeHole(hole)} belongs to ${length} screws`)
+    }
+  }
+  matchOneToOne(withPurpose('front-screw'), withPurpose('front-screw-clearance'))
+  // A handle above its drawer's box needs no clearance. The head is taken as 6 or more across.
+  const handles = withPurpose('handle').filter(
+    ({ panel, opening }) =>
+      panel.kind === 'drawer-front' &&
+      panels.some(
+        (box) =>
+          box.kind === 'box-front' &&
+          box.position.y > panel.position.y &&
+          box.position.y < panel.position.y + panel.length &&
+          opening.y - 3 < box.position.y + box.width,
+      ),
+  )
+  matchOneToOne(handles, withPurpose('handle-clearance'))
+  return problems
+}
+
 /**
- * Lists every joint or hinge hole without its counterparts in the assembled cabinet, and every hole
+ * Lists every joint, hinge, runner or drawer hole without its counterparts in the assembled cabinet, and every hole
  * that is not within its panel. An empty list means that the cabinet can be put together.
  */
-export function findHoleProblems(panels: Panel[], plateHeight = 5): string[] {
+export function findHoleProblems(
+  panels: Panel[],
+  plateHeight = 5,
+  runnerClearance = 13,
+): string[] {
   const holes = placeHoles(panels)
-  const problems = findHingeProblems(holes, panels, plateHeight)
+  const problems = [
+    ...findHingeProblems(holes, panels, plateHeight),
+    ...findDrawerProblems(holes, panels, runnerClearance),
+  ]
 
   /** Holes that continue this one in another panel: from the same point, the opposite way. */
   const counterparts = (placed: PlacedHole) =>

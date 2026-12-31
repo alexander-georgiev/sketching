@@ -39,6 +39,24 @@ export const CABINET_OPTIONS = {
       ...HANDLE_SPACINGS.map((spacing) => ({ value: spacing, label: `${spacing} mm` })),
     ],
   }),
+  drawerCount: option({
+    label: 'Number of drawers',
+    default: 3,
+    choices: [
+      { value: 1, label: '1' },
+      { value: 2, label: '2' },
+      { value: 3, label: '3' },
+      { value: 4, label: '4' },
+    ],
+  }),
+  drawerBottom: option({
+    label: 'Drawer bottoms',
+    default: 'board',
+    choices: [
+      { value: 'board', label: '18 mm, between the sides' },
+      { value: 'thin', label: '3 mm, fixed underneath' },
+    ],
+  }),
 }
 
 export type CabinetOptionId = keyof typeof CABINET_OPTIONS

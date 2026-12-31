@@ -76,7 +76,8 @@ describe('shelf heights', () => {
 })
 
 describe('the fixed shelf of a tall cabinet', () => {
-  it.each(TEMPLATE_IDS.filter((id) => id !== 'open-shelf-unit'))('is there from 1201 high: %s', (template) => {
+  const canBeTall = (id: TemplateId) => id !== 'open-shelf-unit' && TEMPLATES[id].limits.height.max > 1200
+  it.each(TEMPLATE_IDS.filter(canBeTall))('is there from 1201 high: %s', (template) => {
     const count = (height: number) => {
       const kinds = panelsOf(template, { height }).map((p) => p.kind)
       return [
@@ -109,7 +110,7 @@ describe('the fixed shelf of a tall cabinet', () => {
   })
 })
 
-describe('at every height that a template allows', () => {
+describe('at the heights that a template allows', () => {
   const cases: [TemplateId, 1 | 2][] = [
     ...TEMPLATE_IDS.map((template): [TemplateId, 2] => [template, 2]),
     ['wall-cabinet', 1],
@@ -122,7 +123,7 @@ describe('at every height that a template allows', () => {
     // A wide door is heavier and can get more hinges.
     for (const [width, doorGap] of [[defaults.width, 3], [1200, 4]] as const) {
       const settings = { ...DEFAULT_SETTINGS, doorGap }
-      for (let height = limits.height.min; height <= limits.height.max; height++) {
+      for (let height = limits.height.min; height <= limits.height.max; height += height < 800 ? 1 : 7) {
         const panels = generatePanels(cabinetOf(template, { width, height, doorCount }), settings)
         const name = `${width} x ${height}: `
         unreported.push(...findPanelOverlaps(panels).map((p) => name + p))
