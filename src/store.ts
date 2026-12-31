@@ -1,11 +1,11 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import { findFreeX } from './model/layout'
-import { DEFAULT_OBSTACLE, DEFAULT_SETTINGS, DEFAULT_WALL, TEMPLATES } from './model/templates'
+import { newProject } from './model/projectFile'
+import { DEFAULT_OBSTACLE, TEMPLATES } from './model/templates'
 import type { Cabinet, Obstacle, Project, TemplateId, Wall } from './model/types'
+import { persistProjects, withoutCurrent, type PersistedState } from './persistProjects'
 
-interface ProjectStore {
-  project: Project
+interface ProjectStore extends PersistedState {
   updateWall: (change: Partial<Wall>) => void
   /** Returns the new cabinet's id. */
   addCabinet: (template: TemplateId) => string
@@ -22,6 +22,14 @@ interface ProjectStore {
   addObstacle: () => string
   updateObstacle: (id: string, change: Partial<Omit<Obstacle, 'id'>>) => void
   deleteObstacle: (id: string) => void
+  createProject: () => void
+  /** Adds a project from outside the browser and opens it. */
+  addProject: (project: Project) => void
+  openProject: (id: string) => void
+  renameProject: (name: string) => void
+  duplicateProject: () => void
+  deleteProject: (id: string) => void
+  setNotice: (notice: string | undefined) => void
 }
 
 /** Adds a number to a name that is taken, because overlap messages identify items by name. */
@@ -43,9 +51,9 @@ function withNewCabinet(project: Project, cabinet: Cabinet): Project {
 }
 
 export const useProjectStore = create<ProjectStore>()(
-  persist(
+  persistProjects(
     (set) => ({
-      project: { wall: DEFAULT_WALL, settings: DEFAULT_SETTINGS, cabinets: [] },
+      project: newProject('Project 1'),
       updateWall: (change) =>
         set(({ project }) => ({ project: { ...project, wall: { ...project.wall, ...change } } })),
       addCabinet: (template) => {
@@ -77,7 +85,7 @@ export const useProjectStore = create<ProjectStore>()(
       addObstacle: () => {
         const id = crypto.randomUUID()
         set(({ project }) => {
-          const { wall, obstacles = [] } = project
+          const { wall, obstacles } = project
           const { name, height, heightAboveFloor } = DEFAULT_OBSTACLE
           const obstacle: Obstacle = {
             ...DEFAULT_OBSTACLE,
@@ -93,18 +101,56 @@ export const useProjectStore = create<ProjectStore>()(
         set(({ project }) => ({
           project: {
             ...project,
-            obstacles: project.obstacles?.map((o) => (o.id === id ? { ...o, ...change } : o)),
+            obstacles: project.obstacles.map((o) => (o.id === id ? { ...o, ...change } : o)),
           },
         })),
       deleteObstacle: (id) =>
         set(({ project }) => ({
-          project: { ...project, obstacles: project.obstacles?.filter((o) => o.id !== id) },
+          project: { ...project, obstacles: project.obstacles.filter((o) => o.id !== id) },
         })),
+
+      otherProjects: [],
+      saveError: undefined,
+      notice: undefined,
+      createProject: () => set((state) => switchTo(state, newProject(freeName(state, 'Project', 1)))),
+      addProject: (project) => set((state) => switchTo(state, project)),
+      openProject: (id) =>
+        set((state) => {
+          const project = state.otherProjects.find((p) => p.id === id)
+          return project ? switchTo(state, project) : state
+        }),
+      renameProject: (name) => set(({ project }) => ({ project: { ...project, name } })),
+      duplicateProject: () =>
+        set((state) =>
+          switchTo(state, {
+            ...structuredClone(state.project),
+            id: crypto.randomUUID(),
+            name: freeName(state, `${state.project.name} copy`),
+          }),
+        ),
+      deleteProject: (id) =>
+        set(({ project, otherProjects }) =>
+          project.id === id
+            ? withoutCurrent(otherProjects)
+            : { otherProjects: otherProjects.filter((p) => p.id !== id) },
+        ),
+      setNotice: (notice) => set({ notice }),
     }),
-    {
-      name: 'cabinet-planner:project',
-      version: 1,
-      partialize: ({ project }) => ({ project }),
-    },
   ),
 )
+
+function switchTo({ project, otherProjects }: PersistedState, next: Project) {
+  return {
+    project: next,
+    otherProjects: [...otherProjects.filter((p) => p.id !== next.id), project],
+    notice: undefined,
+  }
+}
+
+/** Adds a number to the name when it is taken, or always when `first` is given. */
+function freeName({ project, otherProjects }: PersistedState, base: string, first?: number) {
+  const taken = new Set([project, ...otherProjects].map((p) => p.name))
+  let name = first === undefined ? base : `${base} ${first}`
+  for (let number = (first ?? 1) + 1; taken.has(name); number++) name = `${base} ${number}`
+  return name
+}

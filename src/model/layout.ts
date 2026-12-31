@@ -25,7 +25,7 @@ export function legHeight(cabinet: Cabinet, settings: Settings): number {
 
 /** The area a cabinet takes up on the wall, including its legs. */
 export function cabinetArea(cabinet: Cabinet, settings: Settings): WallArea {
-  const { x, width, height, heightAboveFloor = 0 } = cabinet
+  const { x, width, height, heightAboveFloor } = cabinet
   return {
     x: { from: x, to: x + width },
     y: { from: heightAboveFloor, to: heightAboveFloor + legHeight(cabinet, settings) + height },
@@ -48,7 +48,7 @@ export function areasOverlap(a: WallArea, b: WallArea): boolean {
 }
 
 /** Every overlap on the wall. Each pair is listed once. */
-export function findOverlaps({ cabinets, obstacles = [], settings }: Project): Overlap[] {
+export function findOverlaps({ cabinets, obstacles, settings }: Project): Overlap[] {
   return cabinets.flatMap((cabinet, index) => {
     const area = cabinetArea(cabinet, settings)
     return [
@@ -98,7 +98,7 @@ export function snapCabinetX(cabinet: Cabinet, project: Project, distance: numbe
  * position they are ignored, and if the cabinet fits nowhere the result is 0.
  */
 export function findFreeX(cabinet: Cabinet, project: Project): number {
-  const { wall, settings, cabinets, obstacles = [] } = project
+  const { wall, settings, cabinets, obstacles } = project
   const cabinetAreas = cabinets.map((other) => cabinetArea(other, settings))
 
   for (const taken of [[...cabinetAreas, ...obstacles.map(obstacleArea)], cabinetAreas]) {

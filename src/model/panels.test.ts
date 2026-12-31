@@ -87,8 +87,4 @@ describe('two-door base cabinet', () => {
   it('is raised by its height above the floor', () => {
     expect(bodyOrigin({ ...base, heightAboveFloor: 50 }, DEFAULT_SETTINGS).y).toBe(150)
   })
-
-  it('stands on the floor in projects saved without a height above the floor', () => {
-    expect(bodyOrigin({ ...base, heightAboveFloor: undefined }, DEFAULT_SETTINGS).y).toBe(100)
-  })
 })

@@ -19,7 +19,7 @@ export function Sidebar() {
   const cabinetsHeading = useRef<HTMLHeadingElement>(null)
   const obstaclesHeading = useRef<HTMLHeadingElement>(null)
 
-  const { wall, settings, cabinets, obstacles = [] } = project
+  const { wall, settings, cabinets, obstacles } = project
   const overlaps = findOverlaps(project)
   const cabinet = cabinets.find((c) => c.id === selectedId)
   const obstacle = obstacles.find((o) => o.id === selectedId)
@@ -220,7 +220,7 @@ function CabinetFields({
       />
       <DimensionField
         label={onLegs ? 'Height above the floor, to the feet' : 'Height above the floor'}
-        value={cabinet.heightAboveFloor ?? 0}
+        value={cabinet.heightAboveFloor}
         range={{ min: 0, max: maxPosition(totalHeight, wall.height) }}
         onChange={(heightAboveFloor) => updateCabinet(cabinet.id, { heightAboveFloor })}
       />

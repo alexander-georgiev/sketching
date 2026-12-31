@@ -14,7 +14,7 @@ const NO_EDGES: PanelEdge[] = []
 export function bodyOrigin(cabinet: Cabinet, settings: Settings): Vec3 {
   return {
     x: cabinet.x,
-    y: (cabinet.heightAboveFloor ?? 0) + legHeight(cabinet, settings),
+    y: cabinet.heightAboveFloor + legHeight(cabinet, settings),
     z: settings.thinBackThickness,
   }
 }

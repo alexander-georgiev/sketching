@@ -12,7 +12,6 @@ export interface Wall {
 export interface Settings {
   boardThickness: number
   thinBackThickness: number
-  /** Missing from projects saved before it was added, so read it through `cutSize`. */
   bandingThickness: number
   doorGap: number
   legHeight: number
@@ -26,11 +25,8 @@ export interface Cabinet {
   name: string
   /** Distance from the wall's left end to the cabinet body. */
   x: number
-  /**
-   * Height of the cabinet's lowest point: the feet if it stands on legs, otherwise the body.
-   * Missing in projects saved before it existed, which means 0.
-   */
-  heightAboveFloor?: number
+  /** Height of the cabinet's lowest point: the feet if it stands on legs, otherwise the body. */
+  heightAboveFloor: number
   /** Body dimensions, excluding legs, fronts and the thin back. */
   width: number
   height: number
@@ -49,11 +45,13 @@ export interface Obstacle {
 }
 
 export interface Project {
+  /** Identifies the project within this browser. Not part of a saved file. */
+  id: string
+  name: string
   wall: Wall
   settings: Settings
   cabinets: Cabinet[]
-  /** Missing in projects saved before obstacles existed. */
-  obstacles?: Obstacle[]
+  obstacles: Obstacle[]
 }
 
 export type PanelKind = 'side' | 'bottom' | 'top-rail' | 'thin-back' | 'adjustable-shelf' | 'door'

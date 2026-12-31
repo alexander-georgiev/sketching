@@ -41,7 +41,7 @@ export function Scene({ showDoors }: { showDoors: boolean }) {
   const project = useProjectStore((s) => s.project)
   const selectedId = useSelectionStore((s) => s.selectedId)
   const select = useSelectionStore((s) => s.select)
-  const { wall, settings, cabinets, obstacles = [] } = project
+  const { wall, settings, cabinets, obstacles } = project
   const overlaps = findOverlaps(project)
 
   // Kept from the first render so that editing the wall does not move the camera.

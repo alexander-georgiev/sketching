@@ -3,7 +3,7 @@ import { cutListCsv } from './csv'
 import { groupPanels } from './cutList'
 import { generatePanels } from './panels'
 import { DEFAULT_SETTINGS, TEMPLATES } from './templates'
-import type { Cabinet, Settings } from './types'
+import type { Cabinet } from './types'
 
 const base: Cabinet = {
   id: 'c1',
@@ -42,11 +42,6 @@ describe('panel groups', () => {
 describe('CSV cut list', () => {
   it('matches the plan for the default two-door base cabinet', () => {
     expect(csv(base)).toBe(PLAN_CSV)
-  })
-
-  it('works for a project saved before the banding thickness was a setting', () => {
-    const { bandingThickness: _, ...saved } = DEFAULT_SETTINGS
-    expect(cutListCsv({ cabinets: [base], settings: saved as Settings })).toBe(PLAN_CSV)
   })
 
   it('does not merge cabinets that share a name', () => {

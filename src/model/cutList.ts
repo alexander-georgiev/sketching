@@ -1,4 +1,3 @@
-import { DEFAULT_SETTINGS } from './templates'
 import type { Axis, Material, Panel, PanelEdge, Settings } from './types'
 
 export interface PanelSize {
@@ -43,7 +42,7 @@ export function countBandedEdges(panel: Panel): { long: number; short: number } 
 
 /** The panel's size as sawn, before edge banding is applied (plan section 4.1). */
 export function cutSize(panel: Panel, settings: Settings): PanelSize {
-  const { bandingThickness } = { ...DEFAULT_SETTINGS, ...settings }
+  const { bandingThickness } = settings
   const { long, short } = countBandedEdges(panel)
   return {
     length: Math.round(panel.length - short * bandingThickness),

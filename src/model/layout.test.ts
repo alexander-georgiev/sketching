@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cabinetArea, findFreeX, findOverlaps, freeWallLength, snapCabinetX } from './layout'
+import { findFreeX, findOverlaps, freeWallLength, snapCabinetX } from './layout'
 import { DEFAULT_SETTINGS, TEMPLATES } from './templates'
 import type { Cabinet, Obstacle, Project } from './types'
 
@@ -22,7 +22,9 @@ const obstacle = (change: Partial<Obstacle> = {}): Obstacle => ({
   ...change,
 })
 
-const project = (cabinets: Cabinet[], obstacles?: Obstacle[]): Project => ({
+const project = (cabinets: Cabinet[], obstacles: Obstacle[] = []): Project => ({
+  id: 'p1',
+  name: 'Project 1',
   wall: { width: 4000, height: 2600 },
   settings: DEFAULT_SETTINGS,
   cabinets,
@@ -141,9 +143,4 @@ describe('free wall length', () => {
   it('ignores whatever is past the end of the wall', () => {
     expect(freeWallLength(project([cabinet('a', 3900), cabinet('b', 4500)]))).toBe(3900)
   })
-})
-
-it('treats a cabinet saved without a height above the floor as standing on the floor', () => {
-  const saved = cabinet('a', 0, { heightAboveFloor: undefined })
-  expect(cabinetArea(saved, DEFAULT_SETTINGS).y).toEqual({ from: 0, to: 820 })
 })
