@@ -14,6 +14,7 @@ export interface Template {
 export const DEFAULT_SETTINGS: Settings = {
   boardThickness: 18,
   thinBackThickness: 3,
+  bandingThickness: 0.8,
   doorGap: 3,
   legHeight: 100,
 }

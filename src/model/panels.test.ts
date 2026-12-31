@@ -65,6 +65,21 @@ describe('two-door base cabinet', () => {
     ])
   })
 
+  it('bands every door edge, and only the front edge of other visible panels', () => {
+    const banded = generatePanels(base, DEFAULT_SETTINGS).map((p) => [p.id, p.bandedEdges.join(' ')])
+    expect(Object.fromEntries(banded)).toEqual({
+      'side-left': 'front',
+      'side-right': 'front',
+      bottom: 'front',
+      'top-rail-front': 'front',
+      'top-rail-rear': '',
+      'shelf-1': 'front',
+      'door-left': 'left right bottom top',
+      'door-right': 'left right bottom top',
+      'thin-back': '',
+    })
+  })
+
   it('stands on its legs with the thin back against the wall', () => {
     expect(bodyOrigin({ ...base, x: 250 }, DEFAULT_SETTINGS)).toEqual({ x: 250, y: 100, z: 3 })
   })

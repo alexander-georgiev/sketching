@@ -12,6 +12,8 @@ export interface Wall {
 export interface Settings {
   boardThickness: number
   thinBackThickness: number
+  /** Missing from projects saved before it was added, so read it through `cutSize`. */
+  bandingThickness: number
   doorGap: number
   legHeight: number
 }
@@ -38,6 +40,11 @@ export interface Project {
 
 export type PanelKind = 'side' | 'bottom' | 'top-rail' | 'thin-back' | 'adjustable-shelf' | 'door'
 
+export type Material = 'main-board' | 'back-board'
+
+/** An edge of a panel, named by the side of the cabinet it faces. */
+export type PanelEdge = 'left' | 'right' | 'bottom' | 'top' | 'rear' | 'front'
+
 export interface Panel {
   id: string
   kind: PanelKind
@@ -46,6 +53,8 @@ export interface Panel {
   length: number
   width: number
   thickness: number
+  material: Material
+  bandedEdges: readonly PanelEdge[]
   lengthAxis: Axis
   widthAxis: Axis
   /** The panel's left, lower, rear corner, from the same corner of the cabinet body. */
