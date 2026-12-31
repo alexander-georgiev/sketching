@@ -85,6 +85,11 @@ describe('two-door base cabinet', () => {
     expect(bodyOrigin({ ...base, x: 250 }, DEFAULT_SETTINGS)).toEqual({ x: 250, y: 100, z: 3 })
   })
 
+  it('lines up with a sink base, which has no thin back', () => {
+    const sink: Cabinet = { ...base, template: 'sink-base' }
+    expect(bodyOrigin(sink, DEFAULT_SETTINGS)).toEqual(bodyOrigin(base, DEFAULT_SETTINGS))
+  })
+
   it('is raised by its height above the floor', () => {
     expect(bodyOrigin({ ...base, heightAboveFloor: 50 }, DEFAULT_SETTINGS).y).toBe(150)
   })

@@ -62,6 +62,27 @@ describe('overlaps', () => {
   })
 })
 
+it('lets a real wall cabinet hang above a base cabinet, but not in front of a tall one', () => {
+  const of = (template: Cabinet['template'], x: number): Cabinet => ({
+    id: template,
+    template,
+    x,
+    ...TEMPLATES[template].defaults,
+  })
+  const wall = of('wall-cabinet', 0)
+  // The base is 820 high with its legs, and the wall cabinet starts at 1400.
+  const above = project([of('sink-base', 0)])
+  expect(findOverlaps({ ...above, cabinets: [...above.cabinets, wall] })).toEqual([])
+  expect(findFreeX(wall, above)).toBe(0)
+  expect(snapCabinetX({ ...wall, x: 760 }, above, 50)).toBe(760)
+
+  // The open shelf unit is 1800 high.
+  const beside = project([of('open-shelf-unit', 0)])
+  expect(findOverlaps({ ...beside, cabinets: [...beside.cabinets, wall] })).toHaveLength(1)
+  expect(findFreeX(wall, beside)).toBe(800)
+  expect(snapCabinetX({ ...wall, x: 760 }, beside, 50)).toBe(800)
+})
+
 describe('snapping', () => {
   const snap = (x: number, others: Cabinet[], change?: Partial<Cabinet>) =>
     snapCabinetX(cabinet('moved', x, change), project(others), 50)

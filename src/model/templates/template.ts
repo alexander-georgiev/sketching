@@ -21,6 +21,8 @@ export interface Template {
   limits: Record<'width' | 'height' | 'depth', Range>
   /** What the sidebar lets the user choose, in this order. */
   options: readonly CabinetOptionId[]
+  /** Tells which of those options make no difference to this cabinet, so that they are not shown. */
+  isOptionUnused?: (id: CabinetOptionId, cabinet: Cabinet) => boolean
   /** The cabinet's drilled panels, in the order of the panel list. */
   buildPanels: (cabinet: Cabinet, settings: Settings) => Panel[]
   /** Hardware that cannot be counted from the holes, such as drawer runners and hanging rails. */

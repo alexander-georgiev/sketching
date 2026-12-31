@@ -95,7 +95,7 @@ Sides run the full height. Horizontal panels sit between them.
 | Adjustable shelf | `(W − 2T − 2) × (D − 20)` | Per template |
 | Fixed shelf | `(W − 2T) × (D − 20)` | Section 4.6 |
 
-The thin back is fixed onto the rear edges. Back rails sit inside the cabinet, flush with the rear edges, so shelves in a cabinet with a back rail are a further `T` shallower.
+The thin back is fixed onto the rear edges. Back rails sit inside the cabinet, flush with the rear edges, so shelves in a cabinet with a back rail are a further `T` shallower. The sink base's back rail stands on the bottom.
 
 ### 4.3 Doors
 
@@ -159,6 +159,7 @@ Cam holes go on the least visible face: the underside of bottoms and shelves, th
 
 - Cabinets taller than 1200 get one fixed shelf near mid-height. The wardrobe follows section 6 instead.
 - Adjustable shelves rest on four Ø5 pins, 12 deep: 37 from the side's front edge and 50 forward of the shelf's rear edge. Each shelf gets a spare set of holes 32 above and below.
+- **Heights:** shelves start evenly spaced in the clear space, to the nearest 0.5. A fixed shelf is placed first, at mid-height. It divides the adjustable shelves equally above and below it, with an odd one above. Each shelf then moves the smallest distance that keeps it 5 clear of every hinge (taken as 60 long). For an adjustable shelf that includes its pins, and the shelf and pins at both spare heights. A shelf moves at most half an opening, and neighbouring shelves share the opening between them equally. If there is no such height, spare sets that do not fit are left out. If the shelf itself still does not fit, it stays evenly spaced and the design gets a warning.
 - An unsupported span over 800 gives a warning. This is an editable rule of thumb, not a load calculation.
 
 ### 4.7 Drawers
@@ -207,7 +208,7 @@ Only a thickness (default 38) that adds to height, and a total length on the sho
 | Sink base | 800 × 720 × 560, on legs | 2 doors, no shelf, open back with a lower back rail |
 | Drawer base | 600 × 720 × 560, on legs | 3 equal drawers |
 | Wall cabinet | 800 × 720 × 320, bottom at 1400 | 1 or 2 doors, 2 adjustable shelves, back rail at the top |
-| Open shelf unit | 800 × 1800 × 400 | No doors, 1 fixed and 3 adjustable shelves |
+| Open shelf unit | 800 × 1800 × 400, no legs | No doors, 1 fixed and 3 adjustable shelves |
 | Wardrobe | 1200 × 2100 × 600 | 2 doors, layout below |
 
 **Wardrobe layout:** a full-width fixed shelf leaves 300 clear below the top. A divider runs from the bottom to that shelf, making two compartments 573 wide. One side has a hanging rail. The other has one fixed middle shelf and adjustable shelves.

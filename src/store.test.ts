@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { DEFAULT_SETTINGS } from './model/templates'
+import { CABINET_OPTIONS } from './model/cabinetOptions'
+import { DEFAULT_SETTINGS, TEMPLATE_IDS, TEMPLATES } from './model/templates'
 
 class FakeStorage {
   items = new Map<string, string>()
@@ -54,6 +55,31 @@ it('keeps changes to one project out of the others, also after reloading', async
   reloaded.getState().openProject(original.id)
   expect(reloaded.getState().project).toEqual(original)
   expect(copyId).not.toBe(original.id)
+})
+
+it('loads every template with every option and extreme size that the sidebar offers', async () => {
+  const store = await openTab()
+  const { addCabinet, updateCabinet } = store.getState()
+  for (const template of TEMPLATE_IDS) {
+    const { limits, options } = TEMPLATES[template]
+    addCabinet(template)
+    for (const end of ['min', 'max'] as const) {
+      updateCabinet(addCabinet(template), {
+        width: limits.width[end],
+        height: limits.height[end],
+        depth: limits.depth[end],
+      })
+    }
+    for (const option of options) {
+      for (const { value } of CABINET_OPTIONS[option].choices) {
+        updateCabinet(addCabinet(template), { [option]: value })
+      }
+    }
+  }
+  const { project } = store.getState()
+  const reloaded = (await openTab()).getState()
+  expect(reloaded.notice).toBeUndefined()
+  expect(reloaded.project).toEqual(project)
 })
 
 it('keeps the changes of two tabs with different projects', async () => {

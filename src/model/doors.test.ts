@@ -267,10 +267,13 @@ describe('design problems', () => {
   })
 
   it('warn when a hinge is level with a shelf', () => {
-    // A door of 751 has a third hinge in its middle, and the shelf is there too.
-    expect(problems({ ...oneDoor, height: 753 })).toEqual([])
-    expect(problems({ ...oneDoor, height: 754 })).toMatchObject([
-      { severity: 'warning', panelId: 'door' },
+    // The shelf would be 128.5-146.5 high, between hinges at 101.5 and 173.5 that reach 30 each way.
+    expect(problems({ ...oneDoor, height: 275 })).toMatchObject([
+      { severity: 'warning', panelId: 'door', message: expect.stringMatching(/at the height of a hinge/) },
+    ])
+    // The pins of a shelf at 137.5 are 132.5-137.5 high, too close to the end of a hinge at 131.5.
+    expect(problems({ ...oneDoor, height: 293 })).toMatchObject([
+      { severity: 'warning', panelId: 'shelf-1', message: expect.stringMatching(/pins .* too close to a hinge/) },
     ])
   })
 })

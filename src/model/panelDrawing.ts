@@ -49,6 +49,8 @@ const TITLE_SIZE = 5
 const LINE_HEIGHT = 4.6
 /** Smallest distance between the centres of neighbouring labels. */
 const LABEL_PITCH = 3.8
+/** How far the 0 of a row of labels may be moved past the corner, where it would meet the other row. */
+const ZERO_REACH = 3
 const VIEW_GAP = 5
 const LEGEND_COLUMNS = 4
 
@@ -203,6 +205,18 @@ function runningDimensions(
     sorted.map((tick) => tick.at),
     LABEL_PITCH,
   )
+  // The other labels make room for the 0, which is at one end of the row.
+  if (sorted[0]!.value === 0) {
+    let lowest = sorted[0]!.at - ZERO_REACH
+    for (let i = 0; i < labels.length; i++, lowest += LABEL_PITCH) {
+      labels[i] = Math.max(labels[i]!, lowest)
+    }
+  } else {
+    let highest = sorted.at(-1)!.at + ZERO_REACH
+    for (let i = labels.length - 1; i >= 0; i--, highest -= LABEL_PITCH) {
+      labels[i] = Math.min(labels[i]!, highest)
+    }
+  }
 
   return sorted.map(({ value, at, start }, index) => {
     const labelAt = labels[index]!
@@ -232,10 +246,13 @@ function runningDimensions(
 
 /**
  * Places a letter inside each hole that is large enough, and diagonally next to the others: clear
- * of other holes, letters and lines, and nearer to its own hole than to one of another kind.
+ * of other holes, letters, numbers and lines, and nearer to its own hole than to one of another kind.
  */
 function placeLetters(holes: { circle: CircleShape; letter: string }[], shapes: Shape[]) {
-  const taken: Box[] = holes.map(({ circle }) => boundingBox([circle]))
+  const taken: Box[] = [
+    ...holes.map(({ circle }) => boundingBox([circle])),
+    ...primitives(shapes).flatMap((s) => (s.type === 'text' ? [textBox(s)] : [])),
+  ]
   const lines = primitives(shapes).flatMap((s) => {
     // A letter is still easy to read on a pale line, and better there than far from its hole.
     if (s.type === 'line') return [{ box: boundingBox([s]), cost: s.color === PALE ? 1.5 : 5 }]

@@ -13,7 +13,7 @@ import { panelDatums } from './geometry'
 import { drillHole, withHoles } from './holes'
 import { drawPanel } from './panelDrawing'
 import { generatePanels } from './panels'
-import { DEFAULT_SETTINGS, TEMPLATES } from './templates'
+import { DEFAULT_SETTINGS, TEMPLATE_IDS, TEMPLATES } from './templates'
 import type { Cabinet, Panel, Settings } from './types'
 
 const base: Cabinet = {
@@ -90,6 +90,29 @@ describe('panel drawings', () => {
       expect(left >= 0 && top >= 0 && right <= 297 && bottom <= 210, panel.id).toBe(true)
     }
   })
+
+  it.each(TEMPLATE_IDS)('fit from small to the largest size: %s', (template) => {
+    const { defaults, limits } = TEMPLATES[template]
+    const cabinet: Cabinet = { ...base, template, ...defaults }
+    const cabinets = [
+      cabinet,
+      ...[300, limits.width.max].flatMap((width) =>
+        [limits.height.min, 1201, limits.height.max].flatMap((height) =>
+          [300, limits.depth.max].map((depth) => ({ ...cabinet, width, height, depth })),
+        ),
+      ),
+    ]
+    for (const cabinet of cabinets) {
+      for (const panel of generatePanels(cabinet, DEFAULT_SETTINGS)) {
+        const drawing = draw(panel)
+        const name = `${panel.id} at ${cabinet.width} x ${cabinet.height} x ${cabinet.depth}`
+        expect(overlaps(drawing), name).toEqual([])
+        expect(undimensioned(panel), name).toEqual([])
+        const { left, top, right, bottom } = boundingBox(drawing.shapes)
+        expect(left >= 0 && top >= 0 && right <= 297 && bottom <= 210, name).toBe(true)
+      }
+    }
+  }, 30_000)
 
   /** Where labels are on the sheet, to compare the directions of a view. */
   const at = (drawing: Drawing, label: string) => texts(drawing).find((t) => t.text === label)!

@@ -7,6 +7,7 @@ import {
   type PanelHole,
   type ProblemOnPanels,
 } from './holes'
+import type { Span } from './layout'
 import type {
   Axis,
   Cabinet,
@@ -22,7 +23,7 @@ import type {
 // What the templates are put together from (plan section 4). Each function makes panels, or the
 // holes that connect panels, and knows nothing about the template that uses it.
 
-const RAIL_WIDTH = 100
+export const RAIL_WIDTH = 100
 const SHELF_SIDE_CLEARANCE = 1
 const SHELF_SETBACK = 20
 const THIN_BACK_INSET = 1
@@ -102,6 +103,36 @@ export function bottomPanel(cabinet: Cabinet, settings: Settings): Panel {
   })
 }
 
+/** A solid top. Its cams go on its top face. */
+export function topPanel(cabinet: Cabinet, settings: Settings): Panel {
+  return {
+    ...bottomPanel(cabinet, settings),
+    id: 'top',
+    kind: 'top',
+    name: 'Top',
+    fullName: 'Top',
+    position: { x: settings.boardThickness, y: cabinet.height - settings.boardThickness, z: 0 },
+  }
+}
+
+/** An upright rail inside the cabinet, flush with the rear edges. Its cams go on its rear face. */
+export function backRail(
+  cabinet: Cabinet,
+  settings: Settings,
+  at: 'under the top' | 'on the bottom',
+): Panel {
+  const { boardThickness: T } = settings
+  return board(settings, {
+    id: 'back-rail',
+    kind: 'back-rail',
+    name: 'Back rail',
+    length: [innerWidth(cabinet, settings), 'x'],
+    width: [RAIL_WIDTH, 'y'],
+    bandedEdges: NO_EDGES,
+    position: { x: T, y: at === 'on the bottom' ? T : cabinet.height - T - RAIL_WIDTH, z: 0 },
+  })
+}
+
 export function topRails(cabinet: Cabinet, settings: Settings): { front: Panel; rear: Panel } {
   const rail = (which: 'front' | 'rear', bandedEdges: PanelEdge[], z: number) =>
     board(settings, {
@@ -119,20 +150,48 @@ export function topRails(cabinet: Cabinet, settings: Settings): { front: Panel; 
   }
 }
 
+export interface ShelfSpec {
+  id: string
+  /** Tells several shelves of one cabinet apart. */
+  fullName?: string
+  /** The height of its underside. */
+  underside: number
+  /** How far it stops short of the rear edges of the sides, for a back rail. */
+  rear?: number
+}
+
 export function adjustableShelf(
   cabinet: Cabinet,
   settings: Settings,
-  id: string,
-  underside: number,
+  { id, fullName, underside, rear = 0 }: ShelfSpec,
 ): Panel {
   return board(settings, {
     id,
     kind: 'adjustable-shelf',
     name: 'Adjustable shelf',
+    fullName,
     length: [innerWidth(cabinet, settings) - 2 * SHELF_SIDE_CLEARANCE, 'x'],
-    width: [cabinet.depth - SHELF_SETBACK, 'z'],
+    width: [cabinet.depth - SHELF_SETBACK - rear, 'z'],
     bandedEdges: FRONT_EDGE,
-    position: { x: settings.boardThickness + SHELF_SIDE_CLEARANCE, y: underside, z: 0 },
+    position: { x: settings.boardThickness + SHELF_SIDE_CLEARANCE, y: underside, z: rear },
+  })
+}
+
+/** A shelf joined to both sides. Its cams go on its underside. */
+export function fixedShelf(
+  cabinet: Cabinet,
+  settings: Settings,
+  { id, fullName, underside, rear = 0 }: ShelfSpec,
+): Panel {
+  return board(settings, {
+    id,
+    kind: 'fixed-shelf',
+    name: 'Fixed shelf',
+    fullName,
+    length: [innerWidth(cabinet, settings), 'x'],
+    width: [cabinet.depth - SHELF_SETBACK - rear, 'z'],
+    bandedEdges: FRONT_EDGE,
+    position: { x: settings.boardThickness, y: underside, z: rear },
   })
 }
 
@@ -210,11 +269,12 @@ export function joinToSides(
 export function pinShelves(
   shelves: Panel[],
   sides: Sides,
-  clearSpace: { from: number; to: number },
+  clearSpace: Span,
+  hinges: Span[] = [],
 ): PanelHole[] {
   return shelves.flatMap((shelf) => [
-    ...drillShelfPins(shelf, sides.left, 'right', clearSpace),
-    ...drillShelfPins(shelf, sides.right, 'left', clearSpace),
+    ...drillShelfPins(shelf, sides.left, 'right', clearSpace, hinges),
+    ...drillShelfPins(shelf, sides.right, 'left', clearSpace, hinges),
   ])
 }
 

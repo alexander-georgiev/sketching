@@ -8,7 +8,9 @@ import { SelectField } from './Field'
 export function CabinetOptionFields({ cabinet }: { cabinet: Cabinet }) {
   const updateCabinet = useProjectStore((s) => s.updateCabinet)
 
-  return TEMPLATES[cabinet.template].options.map((id) => (
+  const { options, isOptionUnused } = TEMPLATES[cabinet.template]
+
+  return options.filter((id) => !isOptionUnused?.(id, cabinet)).map((id) => (
     <SelectField<string | number>
       key={id}
       label={CABINET_OPTIONS[id].label}

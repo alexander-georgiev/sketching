@@ -15,6 +15,14 @@ const option = <const V extends string | number>(definition: CabinetOption<V>) =
  * load and check an option. The sidebar shows it for the templates that list it in `options`.
  */
 export const CABINET_OPTIONS = {
+  doorCount: option({
+    label: 'Doors',
+    default: 2,
+    choices: [
+      { value: 1, label: 'One' },
+      { value: 2, label: 'Two' },
+    ],
+  }),
   hingeSide: option({
     label: 'Hinges',
     default: 'left',

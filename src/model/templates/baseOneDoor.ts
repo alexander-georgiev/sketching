@@ -10,7 +10,7 @@ export const baseOneDoor: Template = {
   limits: {
     width: { min: 200, max: 1200 },
     // The same body as the two-door base, with the same limits.
-    height: { min: 200, max: 1200 },
+    height: { min: 200, max: 2500 },
     depth: { min: 200, max: 1200 },
   },
   options: ['hingeSide', 'handleSpacing'],

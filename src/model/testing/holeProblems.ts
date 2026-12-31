@@ -27,7 +27,7 @@ export interface PlacedHole {
   inFace: boolean
 }
 
-function extentOf(panel: Panel): Vec3 {
+export function extentOf(panel: Panel): Vec3 {
   const along = (axis: Axis) =>
     axis === panel.lengthAxis
       ? panel.length

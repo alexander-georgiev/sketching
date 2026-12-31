@@ -2,7 +2,10 @@ import { legHeight } from './layout'
 import { TEMPLATES } from './templates'
 import type { Cabinet, Panel, Settings, Vec3 } from './types'
 
-/** The body's left, lower, rear corner, from the wall's left end at floor level. */
+/**
+ * The body's left, lower, rear corner, from the wall's left end at floor level. A sink base has no
+ * thin back, but stands as far from the wall as its neighbours, so that all fronts line up.
+ */
 export function bodyOrigin(cabinet: Cabinet, settings: Settings): Vec3 {
   return {
     x: cabinet.x,

@@ -16,6 +16,7 @@ import { bodyOrigin, generatePanels } from '../model/panels'
 import type { Cabinet, Obstacle, Panel, Settings, Vec3, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
+import { Sink } from './Sink'
 import { useDragAlongWall } from './useDragAlongWall'
 
 const FLOOR_DEPTH = 1800
@@ -255,6 +256,7 @@ function CabinetModel({
             }}
           />
         ))}
+        {cabinet.template === 'sink-base' && <Sink cabinet={cabinet} />}
         {legs > 0 &&
           [LEG_INSET, cabinet.width - LEG_INSET].flatMap((x) =>
             [LEG_INSET, cabinet.depth - LEG_INSET].map((z) => (

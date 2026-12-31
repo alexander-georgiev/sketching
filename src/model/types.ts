@@ -44,6 +44,9 @@ export interface Settings {
 export type TemplateId =
   | 'base-two-doors'
   | 'base-one-door'
+  | 'sink-base'
+  | 'wall-cabinet'
+  | 'open-shelf-unit'
 
 export interface Cabinet extends Partial<CabinetOptions> {
   id: string
@@ -80,7 +83,16 @@ export interface Project {
   obstacles: Obstacle[]
 }
 
-export type PanelKind = 'side' | 'bottom' | 'top-rail' | 'thin-back' | 'adjustable-shelf' | 'door'
+export type PanelKind =
+  | 'side'
+  | 'bottom'
+  | 'top'
+  | 'top-rail'
+  | 'back-rail'
+  | 'thin-back'
+  | 'adjustable-shelf'
+  | 'fixed-shelf'
+  | 'door'
 
 export type Material = 'main-board' | 'back-board'
 

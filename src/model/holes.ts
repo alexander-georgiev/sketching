@@ -8,6 +8,7 @@ import {
   thicknessAxis,
   toPanelPoint,
 } from './geometry'
+import type { Span } from './layout'
 import type { Hole, Panel, PanelProblem, PanelSurface, Settings, Vec3 } from './types'
 
 /** A hole together with the panel it belongs to. */
@@ -28,7 +29,8 @@ const END_DOWEL: HoleSpec = { purpose: 'dowel', diameter: 8, depth: 20 }
 const SHELF_PIN: HoleSpec = { purpose: 'shelf-pin', diameter: 5, depth: 12 }
 const PIN_FROM_FRONT = 37
 const PIN_FROM_SHELF_REAR = 50
-const SPARE_PIN_OFFSET = 32
+/** How far a shelf can be lowered and raised to its spare pin holes. */
+export const SPARE_PIN_OFFSETS = [-32, 32]
 
 /**
  * A hole drilled square into a surface of the panel. The point is in the cabinet body's
@@ -142,25 +144,39 @@ export function drillJoint(joint: Joint, settings: Settings): PanelHole[] {
   ]
 }
 
+/** The heights that an adjustable shelf takes up together with the pins it rests on. */
+export function shelfOnPins(underside: number, thickness: number): Span {
+  return { from: underside - SHELF_PIN.diameter, to: underside + thickness }
+}
+
+/** Whether something fits in the clear space without being level with a hinge. */
+export function isClear({ from, to }: Span, clearSpace: Span, hinges: Span[]): boolean {
+  return (
+    from >= clearSpace.from &&
+    to <= clearSpace.to &&
+    !hinges.some((hinge) => from < hinge.to && to > hinge.from)
+  )
+}
+
 /**
  * The pin holes for an adjustable shelf in one of the two panels that carry it (plan section 4.6).
  *
  * The shelf rests on the pins, so they are centred half a pin below its underside. A spare set is
- * left out if the shelf or its pins would not fit there in the clear space, which also keeps the
- * pins away from the joints above and below.
+ * left out if the shelf or its pins would not fit there: outside the clear space, which also keeps
+ * the pins away from the joints above and below, or level with a hinge.
  */
 export function drillShelfPins(
   shelf: Panel,
   support: Panel,
   surface: PanelSurface,
-  clearSpace: { from: number; to: number },
+  clearSpace: Span,
+  hinges: Span[] = [],
 ): PanelHole[] {
   const underside = surfaceCoordinate(shelf, 'bottom')
   const fits = (offset: number) =>
-    underside + offset - SHELF_PIN.diameter >= clearSpace.from &&
-    underside + offset + shelf.thickness <= clearSpace.to
+    isClear(shelfOnPins(underside + offset, shelf.thickness), clearSpace, hinges)
 
-  return [0, ...[-SPARE_PIN_OFFSET, SPARE_PIN_OFFSET].filter(fits)].flatMap((offset) =>
+  return [0, ...SPARE_PIN_OFFSETS.filter(fits)].flatMap((offset) =>
     [
       surfaceCoordinate(support, 'front') - PIN_FROM_FRONT,
       surfaceCoordinate(shelf, 'rear') + PIN_FROM_SHELF_REAR,
