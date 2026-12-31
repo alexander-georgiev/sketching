@@ -1,36 +1,49 @@
 import { useEffect, useId, useMemo, useRef } from 'react'
+import { findDrawingProblems } from '../model/checks'
 import { unconfirmedValues } from '../model/hardware'
 import { drawPanel } from '../model/panelDrawing'
 import { generatePanels } from '../model/panels'
-import type { Cabinet, Panel, Settings } from '../model/types'
+import type { Cabinet, Panel, PanelProblem, Settings } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
 import { DrawingSvg } from './DrawingSvg'
 
 /** The drawing of the selected panel, over everything else. */
 export function PanelDrawing() {
-  const { cabinets, settings } = useProjectStore((s) => s.project)
+  const project = useProjectStore((s) => s.project)
+  const { cabinets, settings } = project
   const selected = useSelectionStore((s) => s.selectedPanel)
   const cabinet = cabinets.find((c) => c.id === selected?.cabinetId)
   const panel =
     cabinet && generatePanels(cabinet, settings).find((p) => p.id === selected?.panelId)
 
-  return cabinet && panel && <DrawingDialog cabinet={cabinet} panel={panel} settings={settings} />
+  return (
+    cabinet &&
+    panel && (
+      <DrawingDialog
+        cabinet={cabinet}
+        panel={panel}
+        settings={settings}
+        problems={findDrawingProblems(project, cabinet.id, panel)}
+      />
+    )
+  )
 }
 
 interface DrawingDialogProps {
   cabinet: Cabinet
   panel: Panel
   settings: Settings
+  problems: PanelProblem[]
 }
 
-function DrawingDialog({ cabinet, panel, settings }: DrawingDialogProps) {
+function DrawingDialog({ cabinet, panel, settings, problems }: DrawingDialogProps) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const selectPanel = useSelectionStore((s) => s.selectPanel)
   const drawing = useMemo(
-    () => drawPanel(cabinet.name, panel, settings),
-    [cabinet.name, panel, settings],
+    () => drawPanel(cabinet.name, panel, settings, problems),
+    [cabinet.name, panel, settings, problems],
   )
 
   useEffect(() => {
@@ -56,6 +69,11 @@ function DrawingDialog({ cabinet, panel, settings }: DrawingDialogProps) {
           Close
         </button>
       </div>
+      {problems.some((problem) => problem.severity === 'error') && (
+        <p className="shrink-0 bg-red-100 px-4 py-2 text-sm text-red-900">
+          Do not drill from this drawing. The cabinet has errors, which are in the list of problems.
+        </p>
+      )}
       {unconfirmedValues(panel, settings).length > 0 && (
         <p className="shrink-0 bg-amber-100 px-4 py-2 text-sm text-amber-950">
           This drawing uses unconfirmed values. Confirm them under “Unconfirmed values” in the

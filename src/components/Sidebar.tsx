@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { findProblems, type Problem } from '../model/checks'
-import { findOverlaps, freeWallLength, legHeight, maxPosition, type Overlap } from '../model/layout'
+import { findProblems, worstSeverity, type Problem } from '../model/checks'
+import { freeWallLength, legHeight, maxPosition } from '../model/layout'
 import { OBSTACLE_MIN_SIZE, TEMPLATES, WALL_LIMITS } from '../model/templates'
-import type { Cabinet, Obstacle, Settings, Severity, Wall } from '../model/types'
+import type { Cabinet, Obstacle, Settings, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
 import { AddCabinet } from './AddCabinet'
@@ -11,6 +11,8 @@ import { CabinetOptionFields } from './CabinetOptionFields'
 import { DoorSettings } from './DoorSettings'
 import { DimensionField, NameField } from './Field'
 import { HardwareValues } from './HardwareValues'
+import { SeverityLabel } from './SeverityLabel'
+import { ShelfSettings } from './ShelfSettings'
 
 export function Sidebar() {
   const project = useProjectStore((s) => s.project)
@@ -25,7 +27,6 @@ export function Sidebar() {
   const obstaclesHeading = useRef<HTMLHeadingElement>(null)
 
   const { wall, settings, cabinets, obstacles } = project
-  const overlaps = findOverlaps(project)
   const problems = findProblems(project)
   const cabinet = cabinets.find((c) => c.id === selectedId)
   const obstacle = obstacles.find((o) => o.id === selectedId)
@@ -64,7 +65,7 @@ export function Sidebar() {
         <h2 ref={cabinetsHeading} tabIndex={-1} className="font-medium">
           Cabinets
         </h2>
-        <ItemList items={cabinets} overlaps={overlaps} problems={problems} />
+        <ItemList items={cabinets} problems={problems} />
         <AddCabinet />
         {cabinet && (
           <Editor item={cabinet}>
@@ -89,7 +90,7 @@ export function Sidebar() {
         <h2 ref={obstaclesHeading} tabIndex={-1} className="font-medium">
           Obstacles
         </h2>
-        <ItemList items={obstacles} overlaps={overlaps} />
+        <ItemList items={obstacles} problems={problems} />
         <Button onClick={() => select(addObstacle())}>Add obstacle</Button>
         {obstacle && (
           <Editor item={obstacle}>
@@ -107,6 +108,7 @@ export function Sidebar() {
       </section>
 
       <DoorSettings />
+      <ShelfSettings />
       <HardwareValues />
     </aside>
   )
@@ -114,11 +116,10 @@ export function Sidebar() {
 
 interface ItemListProps {
   items: (Cabinet | Obstacle)[]
-  overlaps: Overlap[]
-  problems?: Problem[]
+  problems: readonly Problem[]
 }
 
-function ItemList({ items, overlaps, problems = [] }: ItemListProps) {
+function ItemList({ items, problems }: ItemListProps) {
   const selectedId = useSelectionStore((s) => s.selectedId)
   const select = useSelectionStore((s) => s.select)
   if (items.length === 0) return null
@@ -131,52 +132,18 @@ function ItemList({ items, overlaps, problems = [] }: ItemListProps) {
             type="button"
             aria-current={item.id === selectedId}
             onClick={() => select(item.id)}
-            className={`w-full rounded border px-3 py-1.5 text-left wrap-break-word outline-offset-1 focus-visible:outline-2 focus-visible:outline-sky-700 ${
+            className={`flex w-full items-center gap-2 rounded border px-3 py-1.5 text-left outline-offset-1 focus-visible:outline-2 focus-visible:outline-sky-700 ${
               item.id === selectedId
                 ? 'border-sky-800 bg-sky-100 font-medium'
                 : 'border-stone-300 bg-white hover:bg-stone-100'
             }`}
           >
-            {item.name}
+            <span className="min-w-0 flex-1 wrap-break-word">{item.name}</span>
+            <SeverityLabel severity={worstSeverity(problems, item.id)} />
           </button>
-          <OverlapMessages item={item} overlaps={overlaps} />
-          {problems
-            .filter((problem) => problem.cabinetId === item.id)
-            .map(({ severity, message }) => (
-              <Message key={message} severity={severity}>
-                {message}
-              </Message>
-            ))}
         </li>
       ))}
     </ul>
-  )
-}
-
-function OverlapMessages({ item, overlaps }: { item: Cabinet | Obstacle; overlaps: Overlap[] }) {
-  return overlaps
-    .filter(({ cabinet, other }) => cabinet.id === item.id || other.id === item.id)
-    .map(({ severity, cabinet, other }) => {
-      const counterpart = cabinet.id === item.id ? other : cabinet
-      return (
-        <Message key={counterpart.id} severity={severity}>
-          overlaps {counterpart.name}
-        </Message>
-      )
-    })
-}
-
-function Message({ severity, children }: { severity: Severity; children: React.ReactNode }) {
-  return (
-    <p
-      className={`mt-1 border-l-4 pl-2 text-sm wrap-break-word ${
-        severity === 'error'
-          ? 'border-solid border-red-600 text-red-800'
-          : 'border-dashed border-amber-600 text-amber-900'
-      }`}
-    >
-      <strong>{severity === 'error' ? 'Error' : 'Warning'}:</strong> {children}
-    </p>
   )
 }
 

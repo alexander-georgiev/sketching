@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   doorGap: 3,
   legHeight: 100,
   handleSpacing: 128,
+  shelfSpanLimit: 800,
   hardwareValues: DEFAULT_HARDWARE_VALUES,
 }
 
