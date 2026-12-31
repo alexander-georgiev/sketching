@@ -31,6 +31,9 @@ export interface Cabinet {
 }
 
 export interface Project {
+  /** Identifies the project within this browser. Not part of a saved file. */
+  id: string
+  name: string
   wall: Wall
   settings: Settings
   cabinets: Cabinet[]
