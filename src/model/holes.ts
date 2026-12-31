@@ -8,7 +8,7 @@ import {
   thicknessAxis,
   toPanelPoint,
 } from './geometry'
-import type { Hole, Panel, PanelSurface, Settings, Vec3 } from './types'
+import type { Hole, Panel, PanelProblem, PanelSurface, Settings, Vec3 } from './types'
 
 /** A hole together with the panel it belongs to. */
 export interface PanelHole {
@@ -16,7 +16,7 @@ export interface PanelHole {
   hole: Hole
 }
 
-type HoleSpec = Pick<Hole, 'purpose' | 'diameter' | 'depth'> & Partial<Pick<Hole, 'dependsOn'>>
+export type HoleSpec = Pick<Hole, 'purpose' | 'diameter' | 'depth'> & Partial<Pick<Hole, 'dependsOn'>>
 
 const CAM: HoleSpec = { purpose: 'cam', diameter: 15, depth: 13.5 }
 const CAM_FROM_END = 34
@@ -51,6 +51,22 @@ export function withHoles(panels: Panel[], holes: PanelHole[]): Panel[] {
   return panels.map((panel) => ({
     ...panel,
     holes: [...panel.holes, ...holes.filter((h) => h.panelId === panel.id).map((h) => h.hole)],
+  }))
+}
+
+/** A problem together with the panels whose drawings it affects. */
+export interface ProblemOnPanels {
+  panelIds: string[]
+  problem: PanelProblem
+}
+
+export function withProblems(panels: Panel[], problems: ProblemOnPanels[]): Panel[] {
+  return panels.map((panel) => ({
+    ...panel,
+    problems: [
+      ...panel.problems,
+      ...problems.filter((p) => p.panelIds.includes(panel.id)).map((p) => p.problem),
+    ],
   }))
 }
 

@@ -35,6 +35,30 @@ export const HARDWARE_VALUES: Record<HardwareValueId, HardwareValueInfo> = {
     range: { min: 5, max: 16 },
     whyUnconfirmed: 'The cup is 12.5 deep, but the hole depth is not stated.',
   },
+  cupScrewHoleDiameter: {
+    label: 'Hinge cup screw hole diameter',
+    assumed: 2.5,
+    range: { min: 1, max: 10 },
+    whyUnconfirmed: 'Not stated. This is a small pilot hole for a 3.5 mm chipboard screw.',
+  },
+  cupScrewHoleDepth: {
+    label: 'Hinge cup screw hole depth',
+    assumed: 10,
+    range: { min: 3, max: 16 },
+    whyUnconfirmed: 'Not stated. It has to be shorter than the screw.',
+  },
+  plateScrewHoleDiameter: {
+    label: 'Mounting plate screw hole diameter',
+    assumed: 2.5,
+    range: { min: 1, max: 10 },
+    whyUnconfirmed: 'Not stated. This is a small pilot hole for a 3.5 mm chipboard screw.',
+  },
+  plateScrewHoleDepth: {
+    label: 'Mounting plate screw hole depth',
+    assumed: 10,
+    range: { min: 3, max: 16 },
+    whyUnconfirmed: 'Not stated. It has to be shorter than the screw.',
+  },
   runnerClearance: {
     label: 'Runner clearance, each side',
     assumed: 13,

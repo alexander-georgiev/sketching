@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { CabinetOptionId } from './model/cabinetOptions'
 import { findFreeX } from './model/layout'
 import { newProject } from './model/projectFile'
 import { DEFAULT_OBSTACLE, TEMPLATES } from './model/templates'
@@ -8,6 +9,7 @@ import type {
   HardwareValueId,
   Obstacle,
   Project,
+  Settings,
   TemplateId,
   Wall,
 } from './model/types'
@@ -15,13 +17,17 @@ import { persistProjects, withoutCurrent, type PersistedState } from './persistP
 
 interface ProjectStore extends PersistedState {
   updateWall: (change: Partial<Wall>) => void
+  updateSettings: (change: Partial<Pick<Settings, 'doorGap' | 'handleSpacing'>>) => void
   updateHardwareValue: (id: HardwareValueId, value: HardwareValue) => void
   /** Returns the new cabinet's id. */
   addCabinet: (template: TemplateId) => string
   updateCabinet: (
     id: string,
     change: Partial<
-      Pick<Cabinet, 'name' | 'x' | 'heightAboveFloor' | 'width' | 'height' | 'depth'>
+      Pick<
+        Cabinet,
+        'name' | 'x' | 'heightAboveFloor' | 'width' | 'height' | 'depth' | CabinetOptionId
+      >
     >,
   ) => void
   /** Returns the copy's id. */
@@ -65,6 +71,10 @@ export const useProjectStore = create<ProjectStore>()(
       project: newProject('Project 1'),
       updateWall: (change) =>
         set(({ project }) => ({ project: { ...project, wall: { ...project.wall, ...change } } })),
+      updateSettings: (change) =>
+        set(({ project }) => ({
+          project: { ...project, settings: { ...project.settings, ...change } },
+        })),
       updateHardwareValue: (id, value) =>
         set(({ project }) => {
           const { settings } = project

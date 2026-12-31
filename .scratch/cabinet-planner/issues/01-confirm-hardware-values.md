@@ -15,6 +15,7 @@ Ask Rosi, or measure a sample of each:
 - [ ] Plate setback from the side's front edge (assumed 37)
 - [ ] Plate hole spacing and direction (assumed 32, vertical), and the hole diameter
 - [ ] Hinge cup drilling depth (assumed 13)
+- [ ] Hinge cup and mounting plate screws: which screws, and their pilot holes (assumed Ø2.5 × 10 deep)
 - [ ] Clearance per side for runner 12SR.9515 (assumed 13)
 - [ ] Minifix 13S.2600.18 bolt hole depth in the side panel (assumed Ø5 × 11)
 - [ ] A source for the 3 mm back board, and its sheet size

@@ -5,6 +5,7 @@ import {
   primitives,
   spreadLabels,
   textBox,
+  type Box,
   type Drawing,
   type TextShape,
 } from './drawing'
@@ -29,7 +30,15 @@ const texts = (drawing: Drawing) =>
   primitives(drawing.shapes).filter((s): s is TextShape => s.type === 'text')
 const content = (drawing: Drawing) => texts(drawing).map((t) => t.text).join('\n')
 
-/** Pairs of labels that overlap, and labels that cover a hole. */
+/** Whether a label is inside a hole, where it is easy to read. */
+const isInside = (label: Box, { left, right, top, bottom }: Box) =>
+  Math.hypot(
+    Math.max(right - label.left, label.right - left) - (right - left) / 2,
+    Math.max(bottom - label.top, label.bottom - top) - (bottom - top) / 2,
+  ) <=
+  (right - left) / 2
+
+/** Pairs of labels that overlap, and labels that cover part of a hole. */
 function overlaps(drawing: Drawing) {
   const labels = texts(drawing).map((t) => ({ name: t.text, box: textBox(t) }))
   const holes = drawing.shapes
@@ -38,6 +47,7 @@ function overlaps(drawing: Drawing) {
   return labels.flatMap((label, index) =>
     [...labels.slice(index + 1), ...holes]
       .filter((other) => boxesOverlap(label.box, other.box))
+      .filter((other) => other.name !== 'hole' || !isInside(label.box, other.box))
       .map((other) => `${label.name} / ${other.name}`),
   )
 }
@@ -70,7 +80,11 @@ describe('panel drawings', () => {
       const drawing = draw(panel)
       expect(overlaps(drawing), panel.id).toEqual([])
       expect(undimensioned(panel), panel.id).toEqual([])
-      expect(drawing.shapes.filter((s) => s.type === 'circle')).toHaveLength(panel.holes.length)
+      // A handle hole goes straight through, so it is in both views.
+      const handleHoles = panel.holes.filter((h) => h.purpose === 'handle').length
+      expect(drawing.shapes.filter((s) => s.type === 'circle')).toHaveLength(
+        panel.holes.length + handleHoles,
+      )
 
       const { left, top, right, bottom } = boundingBox(drawing.shapes)
       expect(left >= 0 && top >= 0 && right <= 297 && bottom <= 210, panel.id).toBe(true)
@@ -144,12 +158,103 @@ describe('panel drawings', () => {
       },
     }
     const side = find('side-left')
-    expect(content(draw(side))).toMatch(/UNCONFIRMED: Minifix bolt hole depth .*, 11 mm\./)
+    expect(content(draw(side)).replaceAll('\n', ' ')).toMatch(
+      /UNCONFIRMED: .*Minifix bolt hole depth in the facing panel, 11 mm\./,
+    )
     expect(content(draw(find('bottom')))).not.toContain('UNCONFIRMED')
 
     const [changed] = generatePanels(base, confirmed)
-    expect(content(draw(changed!, confirmed))).not.toContain('UNCONFIRMED')
+    expect(content(draw(changed!, confirmed))).not.toContain('Minifix bolt hole depth')
     expect(content(draw(changed!, confirmed))).toContain('6 × Ø5, 12 deep')
+  })
+})
+
+describe('door drawings', () => {
+  const inView = (panel: Panel, view: string, from: string) =>
+    draw(panel).shapes.flatMap((s) =>
+      s.type === 'dimension' && s.view === view && s.from === from ? [s.value] : [],
+    )
+
+  it('show the rear face with everything, and the front face with the through holes', () => {
+    const door = find('door-left')
+    // From the bottom: handle holes at 717 - 60 and 128 lower. From the left: 397 - 45.
+    expect(inView(door, 'front', 'bottom')).toEqual([717, 657, 529, 0])
+    expect(inView(door, 'front', 'left')).toEqual([397, 352, 0])
+    expect(inView(door, 'rear', 'bottom')).toEqual(
+      expect.arrayContaining([76, 100, 124, 529, 593, 617, 641, 657]),
+    )
+    expect(inView(door, 'rear', 'left')).toEqual([397, 352, 27, 21, 0])
+
+    const text = content(draw(door)).replaceAll('\n', ' ')
+    expect(text).toContain('2 × Ø5, through')
+    expect(text).toContain('Handle, drilled from the front face')
+    expect(text).toContain('Hinge cup, rear face, 21 from the left edge')
+    expect(text).toMatch(/UNCONFIRMED: .*plate height, 5 mm/)
+  })
+
+  it.each(['door-left', 'door-right'])('put each letter nearest to a hole of its kind: %s', (id) => {
+    const drawing = draw(find(id))
+    const circles = drawing.shapes.filter((s) => s.type === 'circle')
+    // The letters come after the first circle, and the letters of the key after everything else.
+    const letters = drawing.shapes
+      .slice(drawing.shapes.indexOf(circles[0]!))
+      .filter((s): s is TextShape => s.type === 'text' && /^[ABC]$/.test(s.text))
+      .slice(0, circles.length)
+    const nearest = letters.map((label) => {
+      const { left, right, top, bottom } = textBox(label)
+      const distance = (c: (typeof circles)[number]) =>
+        Math.hypot((left + right) / 2 - c.x, (top + bottom) / 2 - c.y) - c.radius
+      const hole = circles.reduce((a, b) => (distance(b) < distance(a) ? b : a))
+      return { hole, letter: label.text }
+    })
+    expect(new Set(nearest.map((n) => n.hole)).size).toBe(circles.length)
+    const kinds = new Set(nearest.map((n) => `${n.letter} ${n.hole.radius}`))
+    expect([...kinds].map((kind) => kind[0]).sort()).toEqual(['A', 'B', 'C'])
+  })
+
+  it('give the distance from the hinged edge on a door hinged on the right', () => {
+    const door = find('door-right')
+    expect(inView(door, 'rear', 'left')).toEqual([397, 376, 370, 45, 0])
+    expect(content(draw(door)).replaceAll('\n', ' ')).toContain(
+      'Hinge cup, rear face, 21 from the right edge',
+    )
+  })
+
+  it('say that they cannot be used when the hinges do not work', () => {
+    const settings = { ...DEFAULT_SETTINGS, doorGap: 5 }
+    const drawings = generatePanels(base, settings).map((p) => [
+      p.id,
+      content(drawPanel('Base 800', p, settings)).includes('ERROR'),
+    ])
+    expect(Object.fromEntries(drawings)).toMatchObject({
+      'side-left': true,
+      'side-right': true,
+      bottom: false,
+      'door-left': true,
+      'door-right': true,
+    })
+  })
+
+  it('fit for every handle and number of hinges', () => {
+    const oneDoor: Cabinet = {
+      ...base,
+      template: 'base-one-door',
+      ...TEMPLATES['base-one-door'].defaults,
+      hingeSide: 'right',
+    }
+    for (const height of [260, 263, 320, 720, 760, 1200]) {
+      for (const handleSpacing of [96, 224] as const) {
+        for (const width of [200, 1200]) {
+          for (const p of generatePanels({ ...oneDoor, height, width, handleSpacing }, DEFAULT_SETTINGS)) {
+            const drawing = draw(p)
+            const name = `${p.id} at ${width} x ${height}, ${handleSpacing}`
+            expect(overlaps(drawing), name).toEqual([])
+            const { left, top, right, bottom } = boundingBox(drawing.shapes)
+            expect(left >= 0 && top >= 0 && right <= 297 && bottom <= 210, name).toBe(true)
+          }
+        }
+      }
+    }
   })
 })
 

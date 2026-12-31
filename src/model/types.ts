@@ -1,3 +1,6 @@
+import type { CabinetOptions } from './cabinetOptions'
+import type { HandleSpacing } from './handles'
+
 // All measurements are in millimetres.
 // Axes: x runs right along the wall, y runs up, z runs out from the wall.
 
@@ -15,6 +18,10 @@ export type HardwareValueId =
   | 'plateSetback'
   | 'plateHoleSpacing'
   | 'hingeCupDepth'
+  | 'cupScrewHoleDiameter'
+  | 'cupScrewHoleDepth'
+  | 'plateScrewHoleDiameter'
+  | 'plateScrewHoleDepth'
   | 'runnerClearance'
   | 'boltHoleDepth'
 
@@ -29,12 +36,16 @@ export interface Settings {
   bandingThickness: number
   doorGap: number
   legHeight: number
+  /** Distance between a handle's two holes. A cabinet can override it. */
+  handleSpacing: HandleSpacing
   hardwareValues: Record<HardwareValueId, HardwareValue>
 }
 
-export type TemplateId = 'base-two-doors'
+export type TemplateId =
+  | 'base-two-doors'
+  | 'base-one-door'
 
-export interface Cabinet {
+export interface Cabinet extends Partial<CabinetOptions> {
   id: string
   template: TemplateId
   name: string
@@ -89,7 +100,15 @@ export interface PanelPoint {
   thickness: number
 }
 
-export type HolePurpose = 'cam' | 'bolt' | 'dowel' | 'shelf-pin'
+export type HolePurpose =
+  | 'cam'
+  | 'bolt'
+  | 'dowel'
+  | 'shelf-pin'
+  | 'hinge-cup'
+  | 'cup-screw'
+  | 'plate-screw'
+  | 'handle'
 
 /** A round hole drilled square into a face or an edge. */
 export interface Hole {
@@ -103,6 +122,19 @@ export interface Hole {
   depth: number
   /** The hardware values that the hole's position or size comes from. */
   dependsOn: readonly HardwareValueId[]
+}
+
+/** The side of a door that its hinges are on, seen from the front. */
+export type HingeSide = 'left' | 'right'
+
+export type Severity = 'error' | 'warning'
+
+/** Something wrong with a cabinet's design, written for the user. */
+export interface PanelProblem {
+  severity: Severity
+  message: string
+  /** The panel it is about, if it is not about the whole cabinet. */
+  panelId?: string
 }
 
 export interface Panel {
@@ -123,4 +155,8 @@ export interface Panel {
   /** The panel's left, lower, rear corner, from the same corner of the cabinet body. */
   position: Vec3
   holes: readonly Hole[]
+  /** Only on doors. */
+  hingeSide?: HingeSide
+  /** What makes this panel's drawing unusable (errors) or doubtful (warnings). */
+  problems: readonly PanelProblem[]
 }

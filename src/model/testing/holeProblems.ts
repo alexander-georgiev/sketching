@@ -69,13 +69,75 @@ const arePerpendicular = (a: Vec3, b: Vec3) => AXES.every((axis) => a[axis] * b[
 const describeHole = ({ panel, hole, opening: { x, y, z } }: PlacedHole) =>
   `${panel.id}: ${hole.purpose} hole in ${hole.surface} at x ${x}, y ${y}, z ${z}`
 
-/**
- * Lists every joint hole without its counterparts in the assembled cabinet, and every hole that is
- * not within its panel. An empty list means that the cabinet can be put together.
- */
-export function findHoleProblems(panels: Panel[]): string[] {
-  const holes = placeHoles(panels)
+const isClose = (a: number, b: number) => Math.abs(a - b) < TOLERANCE
+
+/** Whether each hinge's cup, cup screws and plate screws would meet with the door closed. */
+function findHingeProblems(holes: PlacedHole[], panels: Panel[], plateHeight: number): string[] {
   const problems: string[] = []
+  const usedPlateHoles: PlacedHole[] = []
+  const withPurpose = (purpose: Hole['purpose'], panel: Panel) =>
+    holes.filter((h) => h.hole.purpose === purpose && h.panel === panel)
+
+  for (const cup of holes.filter((h) => h.hole.purpose === 'hinge-cup')) {
+    const { panel: door, opening } = cup
+    const report = (problem: string) => problems.push(`${describeHole(cup)} ${problem}`)
+    if (cup.direction.z !== 1) report('is not in the face towards the cabinet')
+
+    const left = door.position.x
+    const right = left + extentOf(door).x
+    const inwards = opening.x - left < right - opening.x ? 1 : -1
+    const edge = inwards > 0 ? left : right
+
+    const screws = withPurpose('cup-screw', door).filter(
+      (s) =>
+        s.direction.z === 1 &&
+        isClose(Math.abs(s.opening.y - opening.y), 24) &&
+        isClose(s.opening.x, opening.x + inwards * 6),
+    )
+    if (screws.length !== 2) report(`has ${screws.length} cup screws`)
+
+    const side = panels.find(
+      (p) => p.kind === 'side' && p.position.x <= edge && edge <= p.position.x + p.thickness,
+    )
+    if (!side) {
+      report('has no side to hang on')
+      continue
+    }
+    const plate = withPurpose('plate-screw', side)
+      .sort((a, b) => Math.abs(a.opening.y - opening.y) - Math.abs(b.opening.y - opening.y))
+      .slice(0, 2)
+    usedPlateHoles.push(...plate)
+    const [a, b] = plate
+    if (!a || !b || !isClose((a.opening.y + b.opening.y) / 2, opening.y)) {
+      report('is not level with its mounting plate')
+    } else if (!isClose(a.opening.z, b.opening.z) || plate.some((h) => h.direction.x !== -inwards)) {
+      report('has a mounting plate that is not upright on the inner face')
+    }
+
+    const innerFace = side.position.x + (inwards > 0 ? side.thickness : 0)
+    const overlay = Math.abs(innerFace - edge)
+    const k = Math.abs(opening.x - edge) - cup.hole.diameter / 2
+    if (!isClose(overlay, 18 + k - plateHeight)) report(`gives an overlay other than ${overlay}`)
+
+    for (const handle of withPurpose('handle', door)) {
+      if ((handle.opening.x - (left + right) / 2) * inwards <= 0) report('is on the handle side')
+    }
+  }
+  for (const hole of holes.filter((h) => h.hole.purpose === 'plate-screw')) {
+    if (usedPlateHoles.filter((used) => used === hole).length !== 1) {
+      problems.push(`${describeHole(hole)} does not belong to one hinge`)
+    }
+  }
+  return problems
+}
+
+/**
+ * Lists every joint or hinge hole without its counterparts in the assembled cabinet, and every hole
+ * that is not within its panel. An empty list means that the cabinet can be put together.
+ */
+export function findHoleProblems(panels: Panel[], plateHeight = 5): string[] {
+  const holes = placeHoles(panels)
+  const problems = findHingeProblems(holes, panels, plateHeight)
 
   /** Holes that continue this one in another panel: from the same point, the opposite way. */
   const counterparts = (placed: PlacedHole) =>

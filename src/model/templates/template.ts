@@ -1,0 +1,20 @@
+import type { CabinetOptionId } from '../cabinetOptions'
+import type { Cabinet, Panel, Settings } from '../types'
+
+export interface Range {
+  min: number
+  max: number
+}
+
+/** A catalogue entry. Each has its own file here, and is listed in TEMPLATES. */
+export interface Template {
+  label: string
+  /** Whether legs of the project's leg height carry the body. */
+  onLegs: boolean
+  defaults: Pick<Cabinet, 'name' | 'heightAboveFloor' | 'width' | 'height' | 'depth'>
+  limits: Record<'width' | 'height' | 'depth', Range>
+  /** What the sidebar lets the user choose, in this order. */
+  options: readonly CabinetOptionId[]
+  /** The cabinet's drilled panels, in the order of the panel list. */
+  buildPanels: (cabinet: Cabinet, settings: Settings) => Panel[]
+}

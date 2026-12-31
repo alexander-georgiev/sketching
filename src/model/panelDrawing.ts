@@ -17,7 +17,15 @@ import {
   type Shape,
   type TextShape,
 } from './drawing'
-import { isFace, oppositeSurface, outwardSign, panelDatums, surfaceAxis } from './geometry'
+import {
+  formatMm,
+  isFace,
+  isThrough,
+  oppositeSurface,
+  outwardSign,
+  panelDatums,
+  surfaceAxis,
+} from './geometry'
 import { HARDWARE_VALUES, unconfirmedValues } from './hardware'
 import type {
   Axis,
@@ -28,6 +36,7 @@ import type {
   PanelPoint,
   PanelSurface,
   Settings,
+  Severity,
   Vec3,
 } from './types'
 
@@ -60,6 +69,10 @@ const PURPOSES: Record<HolePurpose, string> = {
   bolt: 'Minifix bolt',
   dowel: 'Dowel',
   'shelf-pin': 'Shelf pin',
+  'hinge-cup': 'Hinge cup',
+  'cup-screw': 'Hinge cup screw',
+  'plate-screw': 'Mounting plate screw',
+  handle: 'Handle',
 }
 
 const FACE_NAMES: Record<PanelSurface, string> = {
@@ -70,9 +83,6 @@ const FACE_NAMES: Record<PanelSurface, string> = {
   rear: 'Rear face',
   front: 'Front face',
 }
-
-/** Rounded to 0.1 mm, which also hides floating-point noise. */
-export const formatMm = (value: number) => String(Math.round(value * 10) / 10)
 
 export function surfaceName(panel: Panel, surface: PanelSurface): string {
   if (isFace(panel, surface)) {
@@ -220,22 +230,35 @@ function runningDimensions(
   })
 }
 
-/** Places a letter diagonally next to each hole, clear of other holes, letters and lines. */
+/**
+ * Places a letter inside each hole that is large enough, and diagonally next to the others: clear
+ * of other holes, letters and lines, and nearer to its own hole than to one of another kind.
+ */
 function placeLetters(holes: { circle: CircleShape; letter: string }[], shapes: Shape[]) {
   const taken: Box[] = holes.map(({ circle }) => boundingBox([circle]))
   const lines = primitives(shapes).flatMap((s) => {
-    if (s.type === 'line') return [boundingBox([s])]
+    // A letter is still easy to read on a pale line, and better there than far from its hole.
+    if (s.type === 'line') return [{ box: boundingBox([s]), cost: s.color === PALE ? 1.5 : 5 }]
     if (s.type !== 'rect') return []
     const { x, y, width, height } = s
-    return [
+    const edges: Box[] = [
       { left: x, right: x + width, top: y, bottom: y },
       { left: x, right: x + width, top: y + height, bottom: y + height },
       { left: x, right: x, top: y, bottom: y + height },
       { left: x + width, right: x + width, top: y, bottom: y + height },
     ]
+    return edges.map((box) => ({ box, cost: 5 }))
   })
 
+  /** From the centre of the label to the hole's edge. */
+  const distanceTo = (circle: CircleShape, { left, right, top, bottom }: Box) =>
+    Math.hypot((left + right) / 2 - circle.x, (top + bottom) / 2 - circle.y) - circle.radius
+
   return holes.map(({ circle, letter }): TextShape => {
+    const inside = centredText(circle.x, circle.y, letter, { anchor: 'middle', bold: true })
+    const { left, right, top, bottom } = textBox(inside)
+    if (Math.hypot(right - left, bottom - top) / 2 < circle.radius) return inside
+
     const candidates = [0, 0.5, 1, 1.5, 2, 3, 4].flatMap((further) =>
       [
         [1, -1],
@@ -251,10 +274,12 @@ function placeLetters(holes: { circle: CircleShape; letter: string }[], shapes: 
           { anchor: right! > 0 ? 'start' : 'end', bold: true },
         )
         const box = textBox(label)
+        const own = distanceTo(circle, box)
         const cost =
           further +
+          20 * holes.filter((h) => h.letter !== letter && distanceTo(h.circle, box) <= own).length +
           100 * taken.filter((other) => boxesOverlap(box, other)).length +
-          5 * lines.filter((other) => boxesOverlap(box, other)).length
+          lines.reduce((sum, line) => sum + (boxesOverlap(box, line.box) ? line.cost : 0), 0)
         return { label, box, cost }
       }),
     )
@@ -350,10 +375,10 @@ function overallDimension(
   }
 }
 
-/** One face, with the holes drilled into it. Its top left corner is at the origin. */
+/** One face, with the holes that open into it. Its top left corner is at the origin. */
 function faceView(panel: Panel, view: Projection, letters: Map<Hole, string>): Shape[] {
   const { face, width, height, scale, datums, x, y, edges, lengthDatumAt } = view
-  const holes = panel.holes.filter((hole) => hole.surface === face)
+  const holes = holesIn(panel, face)
   const datumX = x(0)
   const datumSide = lengthDatumAt === 'left' ? -1 : 1
 
@@ -526,11 +551,16 @@ function edgeView(
   return [...outline, ...dimensions, ...circles, ...labels, title]
 }
 
+/** The holes that can be seen in a face. One that goes straight through is in both. */
+function holesIn(panel: Panel, face: PanelSurface): Hole[] {
+  return panel.holes.filter((hole) => hole.surface === face || isThrough(panel, hole))
+}
+
 /** The views of the panel, each block to be kept together. */
 function viewBlocks(panel: Panel, scale: number, letters: Map<Hole, string>): Shape[][] {
   const { thickness } = panelDatums(panel)
   const faces = [thickness, oppositeSurface(thickness)]
-  const drilled = faces.filter((face) => panel.holes.some((hole) => hole.surface === face))
+  const drilled = faces.filter((face) => holesIn(panel, face).length > 0)
   // Without holes, the face that shows is the more useful one.
   const shown = drilled.length ? drilled : [thickness === 'bottom' ? 'top' : thickness]
 
@@ -611,11 +641,7 @@ function header(
     y += LINE_HEIGHT
   }
 
-  if (unconfirmed.length) {
-    const values = unconfirmed.map(
-      (id) => `${HARDWARE_VALUES[id].label}, ${formatMm(settings.hardwareValues[id].value)} mm`,
-    )
-    const warning = `UNCONFIRMED: ${values.join('; ')}. Do not drill until it is checked against the real item.`
+  const addWarning = (warning: string) => {
     const lines = wrapText(warning, width - 4, TEXT_SIZE, true)
     y -= 1.5
     shapes.push(
@@ -624,8 +650,35 @@ function header(
         text(MARGIN + 2, y + 4.2 + index * LINE_HEIGHT, content, { bold: true, color: WARNING }),
       ),
     )
+    y += lines.length * LINE_HEIGHT + 5
+  }
+
+  const messages = (severity: Severity) =>
+    panel.problems.filter((p) => p.severity === severity).map((p) => p.message)
+  const errors = messages('error')
+  if (errors.length) addWarning(`ERROR: ${errors.join(' ')} Do not drill from this drawing.`)
+  const warnings = messages('warning')
+  if (warnings.length) addWarning(`WARNING: ${warnings.join(' ')} Solve this before drilling.`)
+  if (unconfirmed.length) {
+    const values = unconfirmed.map(
+      (id) => `${HARDWARE_VALUES[id].label}, ${formatMm(settings.hardwareValues[id].value)} mm`,
+    )
+    const them = values.length > 1 ? 'they are' : 'it is'
+    addWarning(
+      `UNCONFIRMED: ${values.join('; ')}. Do not drill until ${them} checked against the real item.`,
+    )
   }
   return shapes
+}
+
+/**
+ * Hinge cups have to be right from the hinged edge, which is not always the edge that the views
+ * measure from.
+ */
+function fromHingeEdge(panel: Panel, { purpose, position }: Hole): string {
+  if (!panel.hingeSide || (purpose !== 'hinge-cup' && purpose !== 'cup-screw')) return ''
+  const distance = panel.hingeSide === 'left' ? position.width : panel.width - position.width
+  return `, ${formatMm(distance)} from the ${surfaceName(panel, panel.hingeSide).toLowerCase()}`
 }
 
 /** The key to the hole letters. Its top left corner is at the origin. */
@@ -643,16 +696,20 @@ function legend(panel: Panel, groups: HoleGroup[], unconfirmed: HardwareValueId[
       const inEdge = isFace(panel, surface)
         ? ''
         : `, ${formatMm(position.thickness)} from the ${surfaceName(panel, thickness).toLowerCase()}`
+      const through = isThrough(panel, holes[0]!)
       const isUnconfirmed = dependsOn.some((id) => unconfirmed.includes(id))
       const wrap = (content: string, style: Partial<TextShape> = {}) =>
         wrapText(content, columnWidth - 9, TEXT_SIZE, style.bold).map(
           (part) => [part, style] as const,
         )
       const lines = [
-        ...wrap(`${holes.length} × Ø${formatMm(diameter)}, ${formatMm(depth)} deep`, {
-          bold: true,
-        }),
-        ...wrap(`${PURPOSES[purpose]}, ${where}${inEdge}`),
+        ...wrap(
+          `${holes.length} × Ø${formatMm(diameter)}, ${through ? 'through' : `${formatMm(depth)} deep`}`,
+          { bold: true },
+        ),
+        ...wrap(
+          `${PURPOSES[purpose]}, ${through ? 'drilled from the ' : ''}${where}${inEdge}${fromHingeEdge(panel, holes[0]!)}`,
+        ),
         ...(isUnconfirmed ? wrap('UNCONFIRMED', { bold: true, color: WARNING }) : []),
       ]
       const x = column * columnWidth
@@ -665,10 +722,13 @@ function legend(panel: Panel, groups: HoleGroup[], unconfirmed: HardwareValueId[
     })
     top += height + 1
   }
+  const hasThrough = panel.holes.some((hole) => isThrough(panel, hole))
   const note = groups.length
-    ? 'Measurements are in mm, from the thick edges, after edge banding. Each view shows the named surface as you look at it.'
-    : 'No holes to drill. Measurements are in mm, after edge banding.'
-  shapes.push(text(0, top + TEXT_SIZE, note))
+    ? `Measurements are in mm, from the thick edges, after edge banding. Each view shows the named surface as you look at it.${hasThrough ? ' Through holes are in both views.' : ''}`
+    : `${panel.problems.length ? '' : 'No holes to drill. '}Measurements are in mm, after edge banding.`
+  wrapText(note, SHEET.width - 2 * MARGIN, TEXT_SIZE).forEach((content, index) =>
+    shapes.push(text(0, top + TEXT_SIZE + index * LINE_HEIGHT, content)),
+  )
   return shapes
 }
 

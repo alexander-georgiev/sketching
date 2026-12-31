@@ -116,3 +116,35 @@ export function NameField(field: FieldProps<string>) {
     />
   )
 }
+
+interface SelectFieldProps<T> extends FieldProps<T> {
+  choices: readonly { value: T; label: string }[]
+}
+
+export function SelectField<T extends string | number>({
+  label,
+  value,
+  choices,
+  onChange,
+}: SelectFieldProps<T>) {
+  const id = useId()
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm text-stone-600">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(choices[event.target.selectedIndex]!.value)}
+        className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 text-stone-900 outline-offset-1 focus-visible:outline-2 focus-visible:outline-sky-700"
+      >
+        {choices.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}

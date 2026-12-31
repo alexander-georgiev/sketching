@@ -1,16 +1,20 @@
 import { useEffect, useRef } from 'react'
+import { findProblems, type Problem } from '../model/checks'
 import { findOverlaps, freeWallLength, legHeight, maxPosition, type Overlap } from '../model/layout'
 import { OBSTACLE_MIN_SIZE, TEMPLATES, WALL_LIMITS } from '../model/templates'
-import type { Cabinet, Obstacle, Settings, Wall } from '../model/types'
+import type { Cabinet, Obstacle, Settings, Severity, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
+import { AddCabinet } from './AddCabinet'
+import { Button } from './Button'
+import { CabinetOptionFields } from './CabinetOptionFields'
+import { DoorSettings } from './DoorSettings'
 import { DimensionField, NameField } from './Field'
 import { HardwareValues } from './HardwareValues'
 
 export function Sidebar() {
   const project = useProjectStore((s) => s.project)
   const updateWall = useProjectStore((s) => s.updateWall)
-  const addCabinet = useProjectStore((s) => s.addCabinet)
   const duplicateCabinet = useProjectStore((s) => s.duplicateCabinet)
   const deleteCabinet = useProjectStore((s) => s.deleteCabinet)
   const addObstacle = useProjectStore((s) => s.addObstacle)
@@ -22,6 +26,7 @@ export function Sidebar() {
 
   const { wall, settings, cabinets, obstacles } = project
   const overlaps = findOverlaps(project)
+  const problems = findProblems(project)
   const cabinet = cabinets.find((c) => c.id === selectedId)
   const obstacle = obstacles.find((o) => o.id === selectedId)
 
@@ -59,10 +64,8 @@ export function Sidebar() {
         <h2 ref={cabinetsHeading} tabIndex={-1} className="font-medium">
           Cabinets
         </h2>
-        <ItemList items={cabinets} overlaps={overlaps} />
-        <Button primary onClick={() => select(addCabinet('base-two-doors'))}>
-          Add base cabinet, two doors
-        </Button>
+        <ItemList items={cabinets} overlaps={overlaps} problems={problems} />
+        <AddCabinet />
         {cabinet && (
           <Editor item={cabinet}>
             <CabinetFields key={cabinet.id} cabinet={cabinet} wall={wall} settings={settings} />
@@ -103,29 +106,19 @@ export function Sidebar() {
         )}
       </section>
 
+      <DoorSettings />
       <HardwareValues />
     </aside>
   )
 }
 
-function Button({
-  primary = false,
-  ...props
-}: React.ComponentProps<'button'> & { primary?: boolean }) {
-  return (
-    <button
-      type="button"
-      {...props}
-      className={`w-full rounded border px-3 py-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-sky-700 ${
-        primary
-          ? 'border-sky-800 bg-sky-800 text-white hover:bg-sky-900'
-          : 'border-stone-400 bg-white hover:bg-stone-100'
-      }`}
-    />
-  )
+interface ItemListProps {
+  items: (Cabinet | Obstacle)[]
+  overlaps: Overlap[]
+  problems?: Problem[]
 }
 
-function ItemList({ items, overlaps }: { items: (Cabinet | Obstacle)[]; overlaps: Overlap[] }) {
+function ItemList({ items, overlaps, problems = [] }: ItemListProps) {
   const selectedId = useSelectionStore((s) => s.selectedId)
   const select = useSelectionStore((s) => s.select)
   if (items.length === 0) return null
@@ -147,6 +140,13 @@ function ItemList({ items, overlaps }: { items: (Cabinet | Obstacle)[]; overlaps
             {item.name}
           </button>
           <OverlapMessages item={item} overlaps={overlaps} />
+          {problems
+            .filter((problem) => problem.cabinetId === item.id)
+            .map(({ severity, message }) => (
+              <Message key={message} severity={severity}>
+                {message}
+              </Message>
+            ))}
         </li>
       ))}
     </ul>
@@ -159,18 +159,25 @@ function OverlapMessages({ item, overlaps }: { item: Cabinet | Obstacle; overlap
     .map(({ severity, cabinet, other }) => {
       const counterpart = cabinet.id === item.id ? other : cabinet
       return (
-        <p
-          key={counterpart.id}
-          className={`mt-1 border-l-4 pl-2 text-sm wrap-break-word ${
-            severity === 'error'
-              ? 'border-solid border-red-600 text-red-800'
-              : 'border-dashed border-amber-600 text-amber-900'
-          }`}
-        >
-          <strong>{severity === 'error' ? 'Error' : 'Warning'}:</strong> overlaps {counterpart.name}
-        </p>
+        <Message key={counterpart.id} severity={severity}>
+          overlaps {counterpart.name}
+        </Message>
       )
     })
+}
+
+function Message({ severity, children }: { severity: Severity; children: React.ReactNode }) {
+  return (
+    <p
+      className={`mt-1 border-l-4 pl-2 text-sm wrap-break-word ${
+        severity === 'error'
+          ? 'border-solid border-red-600 text-red-800'
+          : 'border-dashed border-amber-600 text-amber-900'
+      }`}
+    >
+      <strong>{severity === 'error' ? 'Error' : 'Warning'}:</strong> {children}
+    </p>
+  )
 }
 
 /** Stays mounted when the selection moves on, so that "Duplicate" keeps the focus. */
@@ -245,6 +252,7 @@ function CabinetFields({
         range={limits.depth}
         onChange={(depth) => updateCabinet(cabinet.id, { depth })}
       />
+      <CabinetOptionFields cabinet={cabinet} />
     </>
   )
 }

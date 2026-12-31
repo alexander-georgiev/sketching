@@ -1,3 +1,5 @@
+import { CABINET_OPTION_IDS, CABINET_OPTIONS } from './cabinetOptions'
+import { HANDLE_SPACINGS } from './handles'
 import { DEFAULT_HARDWARE_VALUES, HARDWARE_VALUE_IDS, HARDWARE_VALUES } from './hardware'
 import {
   DEFAULT_SETTINGS,
@@ -52,6 +54,13 @@ function readNumber(value: unknown, { min, max }: Range, what: string): number {
     throw new ProjectDataError(`${what} must be a number from ${min} to ${max}.`)
   }
   return value
+}
+
+function readChoice<T>(value: unknown, choices: readonly T[], what: string): T {
+  if (!choices.includes(value as T)) {
+    throw new ProjectDataError(`${what} must be one of: ${choices.join(', ')}.`)
+  }
+  return value as T
 }
 
 /**
@@ -113,6 +122,7 @@ function normalizeSettings(raw: unknown): Settings {
       throw new ProjectDataError(`${what} is damaged.`)
     }
   }
+  readChoice(data.handleSpacing, HANDLE_SPACINGS, 'The setting “handleSpacing”')
   const hardwareValues = normalizeHardwareValues(data.hardwareValues)
   return { ...data, hardwareValues } as unknown as Settings
 }
@@ -148,6 +158,15 @@ function normalizeCabinet(raw: unknown, index: number): Cabinet {
   }
   const { defaults, limits } = TEMPLATES[template]
   const data: Data = { x: 0, ...defaults, ...saved }
+  // A missing option stays missing, which means its default.
+  for (const id of CABINET_OPTION_IDS.filter((option) => option in saved)) {
+    const { label, choices } = CABINET_OPTIONS[id]
+    readChoice<unknown>(
+      saved[id],
+      choices.map((choice) => choice.value),
+      `The option “${label}” of ${what}`,
+    )
+  }
 
   return {
     ...data,

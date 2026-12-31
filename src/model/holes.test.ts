@@ -36,6 +36,9 @@ describe('drilling of the default two-door base cabinet', () => {
     bolts: [[9, 50], [9, 510], [711, 25], [711, 75], [711, 485], [711, 535]],
     dowels: [[9, 82], [9, 478]],
     pins: [[316.5, 37], [316.5, 510], [348.5, 37], [348.5, 510], [380.5, 37], [380.5, 510]],
+    // The hinges are 100 from the ends of a 717 door that starts 1.5 up, so at 101.5 and 618.5.
+    // The plate's holes are 16 above and below that.
+    plates: [[85.5, 37], [117.5, 37], [602.5, 37], [634.5, 37]],
   }
 
   it('drills the sides on their inner faces, as mirror images', () => {
@@ -43,11 +46,13 @@ describe('drilling of the default two-door base cabinet', () => {
       'bolt right 5 x 11': SIDE_POSITIONS.bolts,
       'dowel right 8 x 12': SIDE_POSITIONS.dowels,
       'shelf-pin right 5 x 12': SIDE_POSITIONS.pins,
+      'plate-screw right 2.5 x 10': SIDE_POSITIONS.plates,
     })
     expect(drilling(find(panelsOf(), 'side-right'))).toEqual({
       'bolt left 5 x 11': SIDE_POSITIONS.bolts,
       'dowel left 8 x 12': SIDE_POSITIONS.dowels,
       'shelf-pin left 5 x 12': SIDE_POSITIONS.pins,
+      'plate-screw left 2.5 x 10': SIDE_POSITIONS.plates,
     })
   })
 
@@ -82,6 +87,8 @@ describe('drilling of the default two-door base cabinet', () => {
       'bottom',
       'top-rail-front',
       'top-rail-rear',
+      'door-left',
+      'door-right',
     ])
   })
 })
@@ -98,17 +105,20 @@ describe('assembled cabinets', () => {
   })
 
   it.each([
-    ['the default', {}],
-    ['an odd size', { width: 901, height: 733, depth: 333 }],
-    ['fittings of a joint under 250', { width: 733, height: 501, depth: 249 }],
-    ['the smallest', { width: 200, height: 200, depth: 200 }],
-    ['the largest', { width: 2800, height: 1200, depth: 1200 }],
-    ['fractions from a file', { width: 800.3, height: 720.7, depth: 560.1 }],
-  ])('have matching joint holes, within their panels: %s', (_, size) => {
+    ['the default', {}, 2],
+    ['an odd size', { width: 901, height: 733, depth: 333 }, 2],
+    ['fittings of a joint under 250', { width: 733, height: 501, depth: 249 }, 2],
+    // Too low for hinges and handles.
+    ['the smallest', { width: 200, height: 200, depth: 200 }, 0],
+    ['the largest', { width: 2800, height: 1200, depth: 1200 }, 5],
+    ['fractions from a file', { width: 800.3, height: 720.7, depth: 560.1 }, 2],
+  ])('have matching joint and hinge holes, within their panels: %s', (_, size, hinges) => {
     const panels = panelsOf(size)
     expect(findHoleProblems(panels)).toEqual([])
     // Four panel-joint and eight rail Minifix, each with three holes; four dowels with two; 12 pins.
-    expect(placeHoles(panels)).toHaveLength(12 * 3 + 4 * 2 + 12)
+    // On each of the two doors, hinges with five holes each and a handle with two.
+    const doorHoles = hinges ? 2 * (hinges * 5 + 2) : 0
+    expect(placeHoles(panels)).toHaveLength(12 * 3 + 4 * 2 + 12 + doorHoles)
   })
 
   const change = (id: string, index: number, edit: (hole: Hole) => Hole) =>

@@ -1,4 +1,4 @@
-import type { Axis, Panel, PanelPoint, PanelSurface, Vec3 } from './types'
+import type { Axis, Hole, Panel, PanelPoint, PanelSurface, Vec3 } from './types'
 
 const SURFACES: Record<PanelSurface, { axis: Axis; outward: 1 | -1; opposite: PanelSurface }> = {
   left: { axis: 'x', outward: -1, opposite: 'right' },
@@ -14,6 +14,9 @@ const SURFACES: Record<PanelSurface, { axis: Axis; outward: 1 | -1; opposite: Pa
  * front, because that is the banded edge where panels are flush with each other.
  */
 const DATUMS: Record<Axis, PanelSurface> = { x: 'left', y: 'bottom', z: 'front' }
+
+/** Rounded to 0.1 mm, which also hides floating-point noise. */
+export const formatMm = (value: number) => String(Math.round(value * 10) / 10)
 
 export const surfaceAxis = (surface: PanelSurface): Axis => SURFACES[surface].axis
 export const outwardSign = (surface: PanelSurface): 1 | -1 => SURFACES[surface].outward
@@ -37,6 +40,11 @@ export function isFace(panel: Panel, surface: PanelSurface): boolean {
   return surfaceAxis(surface) === thicknessAxis(panel)
 }
 
+/** Whether the hole goes in through one face and out through the other. */
+export function isThrough(panel: Panel, { surface, depth }: Hole): boolean {
+  return isFace(panel, surface) && depth >= panel.thickness
+}
+
 /** The panel's extent along each axis. */
 export function panelExtent(panel: Panel): Vec3 {
   const extent: Vec3 = { x: panel.thickness, y: panel.thickness, z: panel.thickness }
@@ -49,6 +57,17 @@ export function panelExtent(panel: Panel): Vec3 {
 export function surfaceCoordinate(panel: Panel, surface: PanelSurface): number {
   const axis = surfaceAxis(surface)
   return panel.position[axis] + (outwardSign(surface) > 0 ? panelExtent(panel)[axis] : 0)
+}
+
+/** The opposite of toPanelPoint. */
+export function toBodyPoint(panel: Panel, position: PanelPoint): Vec3 {
+  const datums = panelDatums(panel)
+  const point = { x: 0, y: 0, z: 0 }
+  for (const key of ['length', 'width', 'thickness'] as const) {
+    const datum = datums[key]
+    point[surfaceAxis(datum)] = surfaceCoordinate(panel, datum) - outwardSign(datum) * position[key]
+  }
+  return point
 }
 
 /** Converts a point in the cabinet body's coordinates to distances from the panel's datums. */

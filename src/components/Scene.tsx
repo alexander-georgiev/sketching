@@ -2,7 +2,8 @@ import { Line, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useMemo, useState } from 'react'
 import { BoxGeometry, EdgesGeometry, PlaneGeometry } from 'three'
-import { panelExtent } from '../model/geometry'
+import { doorSwing } from '../model/doorSwing'
+import { panelExtent, toBodyPoint } from '../model/geometry'
 import {
   cabinetArea,
   findOverlaps,
@@ -12,7 +13,7 @@ import {
   type WallArea,
 } from '../model/layout'
 import { bodyOrigin, generatePanels } from '../model/panels'
-import type { Cabinet, Obstacle, Settings, Vec3, Wall } from '../model/types'
+import type { Cabinet, Obstacle, Panel, Settings, Vec3, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
 import { useDragAlongWall } from './useDragAlongWall'
@@ -20,6 +21,8 @@ import { useDragAlongWall } from './useDragAlongWall'
 const FLOOR_DEPTH = 1800
 const LEG_RADIUS = 20
 const LEG_INSET = 60
+
+const HANDLE = { thickness: 10, standoff: 25, color: '#57534e' }
 
 const SELECTION_COLOR = '#0369a1'
 const SELECTION_MARGIN = 20
@@ -38,7 +41,12 @@ const unitBox = new BoxGeometry()
 const unitBoxEdges = new EdgesGeometry(unitBox)
 const unitSquareEdges = new EdgesGeometry(new PlaneGeometry())
 
-export function Scene({ showDoors }: { showDoors: boolean }) {
+interface DoorView {
+  showDoors: boolean
+  openDoors: boolean
+}
+
+export function Scene({ showDoors, openDoors }: DoorView) {
   const project = useProjectStore((s) => s.project)
   const selectedId = useSelectionStore((s) => s.selectedId)
   const select = useSelectionStore((s) => s.select)
@@ -81,6 +89,7 @@ export function Scene({ showDoors }: { showDoors: boolean }) {
           cabinet={cabinet}
           settings={settings}
           showDoors={showDoors}
+          openDoors={openDoors}
           selected={cabinet.id === selectedId}
           severity={worstSeverity(cabinet, overlaps)}
         />
@@ -201,15 +210,21 @@ function ObstacleModel({
   )
 }
 
-interface CabinetModelProps {
+interface CabinetModelProps extends DoorView {
   cabinet: Cabinet
   settings: Settings
-  showDoors: boolean
   selected: boolean
   severity: Overlap['severity'] | undefined
 }
 
-function CabinetModel({ cabinet, settings, showDoors, selected, severity }: CabinetModelProps) {
+function CabinetModel({
+  cabinet,
+  settings,
+  showDoors,
+  openDoors,
+  selected,
+  severity,
+}: CabinetModelProps) {
   const { startDrag, isSecondClick } = useDragAlongWall(cabinet)
   const selectPanel = useSelectionStore((s) => s.selectPanel)
   const area = cabinetArea(cabinet, settings)
@@ -229,10 +244,10 @@ function CabinetModel({ cabinet, settings, showDoors, selected, severity }: Cabi
         onClick={(event) => event.stopPropagation()}
       >
         {panels.map((panel) => (
-          <Board
+          <PanelModel
             key={panel.id}
-            position={panel.position}
-            extent={panelExtent(panel)}
+            panel={panel}
+            open={openDoors}
             color={highlight?.board ?? '#ffffff'}
             // The first click selects the cabinet, and one more shows a panel's drawing.
             onClick={() => {
@@ -264,17 +279,61 @@ function CabinetModel({ cabinet, settings, showDoors, selected, severity }: Cabi
   )
 }
 
-interface BoardProps {
-  position: Vec3
-  extent: Vec3
+interface PanelModelProps {
+  panel: Panel
+  open: boolean
   color: string
   onClick: () => void
 }
 
-function Board({ position, extent, color, onClick }: BoardProps) {
+/** A panel with its handle. An open door is turned about its hinge line. */
+function PanelModel({ panel, open, color, onClick }: PanelModelProps) {
+  const swing = open && panel.hingeSide ? doorSwing(panel) : { x: 0, z: 0, angle: 0 }
+  return (
+    <group onClick={onClick} position={[swing.x, 0, swing.z]} rotation={[0, swing.angle, 0]}>
+      <group position={[-swing.x, 0, -swing.z]}>
+        <Board position={panel.position} extent={panelExtent(panel)} color={color} />
+        <Handle panel={panel} />
+      </group>
+    </group>
+  )
+}
+
+function Handle({ panel }: { panel: Panel }) {
+  const [first, second] = panel.holes
+    .filter((hole) => hole.purpose === 'handle')
+    .map((hole) => toBodyPoint(panel, hole.position))
+  if (!first || !second) return null
+
+  const { thickness, standoff } = HANDLE
+  const block = (from: Vec3, to: Vec3, z: number, depth: number) => ({
+    position: [(from.x + to.x) / 2, (from.y + to.y) / 2, z + depth / 2] as const,
+    scale: [
+      Math.abs(to.x - from.x) + thickness,
+      Math.abs(to.y - from.y) + thickness,
+      depth,
+    ] as const,
+  })
+  return [
+    block(first, first, first.z, standoff),
+    block(second, second, second.z, standoff),
+    block(first, second, first.z + standoff, thickness),
+  ].map(({ position, scale }, index) => (
+    <mesh key={index} geometry={unitBox} position={position} scale={scale}>
+      <meshStandardMaterial color={HANDLE.color} />
+    </mesh>
+  ))
+}
+
+interface BoardProps {
+  position: Vec3
+  extent: Vec3
+  color: string
+}
+
+function Board({ position, extent, color }: BoardProps) {
   return (
     <group
-      onClick={onClick}
       position={[
         position.x + extent.x / 2,
         position.y + extent.y / 2,

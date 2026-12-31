@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { CABINET_OPTION_IDS, CABINET_OPTIONS } from './cabinetOptions'
+import { HANDLE_SPACINGS } from './handles'
 import { normalizeProject, parseProject, projectFileName, serializeProject } from './projectFile'
 import { DEFAULT_SETTINGS } from './templates'
 
@@ -74,6 +76,19 @@ describe('project file', () => {
     })
   })
 
+  it('keeps every option that the sidebar offers', () => {
+    for (const id of CABINET_OPTION_IDS) {
+      for (const { value } of CABINET_OPTIONS[id].choices) {
+        const [opened] = parseProject(withCabinet({ template: 'base-one-door', [id]: value })).cabinets
+        expect(opened![id]).toBe(value)
+      }
+    }
+    for (const handleSpacing of HANDLE_SPACINGS) {
+      const { settings } = parseProject(fileWith({ ...content, settings: { handleSpacing } }))
+      expect(settings.handleSpacing).toBe(handleSpacing)
+    }
+  })
+
   const withCabinet = (change: object) => fileWith({ ...content, cabinets: [{ ...cabinet, ...change }] })
 
   it.each([
@@ -95,6 +110,8 @@ describe('project file', () => {
     ['a damaged hardware value', fileWith({ ...content, settings: { hardwareValues: { boltHoleDepth: 11 } } }), /boltHoleDepth/],
     ['an absurd hardware value', fileWith({ ...content, settings: { hardwareValues: { boltHoleDepth: { value: 18 } } } }), /boltHoleDepth” must be a number from 5 to 16/],
     ['a confirmation that is not true or false', fileWith({ ...content, settings: { hardwareValues: { boltHoleDepth: { value: 11, confirmed: 'no' } } } }), /boltHoleDepth/],
+    ['a handle size that does not exist', fileWith({ ...content, settings: { handleSpacing: 100 } }), /handleSpacing” must be one of: 96, 128/],
+    ['a damaged option', withCabinet({ hingeSide: null }), /“Hinges” of cabinet 1 must be one of: left, right/],
     ['an unknown template', withCabinet({ template: 'constructor' }), /“constructor”, does not exist/],
     ['a damaged obstacle', fileWith({ ...content, obstacles: [{ ...content.obstacles[0], width: null }] }), /width of obstacle 1/],
     ['duplicate cabinet ids', fileWith({ ...content, cabinets: [cabinet, cabinet] }), /same id, “c1”/],
