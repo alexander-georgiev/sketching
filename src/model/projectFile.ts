@@ -1,7 +1,9 @@
 import { CABINET_OPTION_IDS, CABINET_OPTIONS } from './cabinetOptions'
 import { HANDLE_SPACINGS } from './handles'
 import { DEFAULT_HARDWARE_VALUES, HARDWARE_VALUE_IDS, HARDWARE_VALUES } from './hardware'
+import { fitColumns } from './layout'
 import {
+  COLUMN_MAX_DEPTH,
   DEFAULT_SETTINGS,
   DEFAULT_WALL,
   OBSTACLE_MIN_SIZE,
@@ -80,7 +82,11 @@ export function normalizeProject(raw: unknown, id: string): Project {
   }
   const cabinets = readList(data.cabinets, 'The list of cabinets').map(normalizeCabinet)
 
-  const obstacles = readList(data.obstacles, 'The list of obstacles').map(normalizeObstacle)
+  const wall = normalizeWall(data.wall)
+  const obstacles = fitColumns(
+    readList(data.obstacles, 'The list of obstacles').map(normalizeObstacle),
+    wall,
+  )
   rejectSharedIds(cabinets, 'cabinets')
   rejectSharedIds(obstacles, 'obstacles')
 
@@ -88,7 +94,7 @@ export function normalizeProject(raw: unknown, id: string): Project {
     ...data,
     id,
     name: readText(data.name, 'The project name'),
-    wall: normalizeWall(data.wall),
+    wall,
     settings: normalizeSettings(data.settings),
     cabinets,
     obstacles,
@@ -159,6 +165,9 @@ function normalizeCabinet(raw: unknown, index: number): Cabinet {
   }
   const { defaults, limits } = TEMPLATES[template]
   const data: Data = { x: 0, ...defaults, ...saved }
+  if (typeof data.onLegs !== 'boolean') {
+    throw new ProjectDataError(`Whether ${what} is on legs is damaged.`)
+  }
   // A missing option stays missing, which means its default.
   for (const id of CABINET_OPTION_IDS.filter((option) => option in saved)) {
     const { label, choices } = CABINET_OPTIONS[id]
@@ -174,6 +183,7 @@ function normalizeCabinet(raw: unknown, index: number): Cabinet {
     id: readText(data.id, `The id of ${what}`),
     template,
     name: readText(data.name, `The name of ${what}`),
+    onLegs: data.onLegs,
     x: readNumber(data.x, POSITION_LIMITS, `The position of ${what}`),
     heightAboveFloor: readNumber(
       data.heightAboveFloor,
@@ -202,6 +212,9 @@ function normalizeObstacle(raw: unknown, index: number): Obstacle {
     ),
     width: readNumber(data.width, sizeUpTo(WALL_LIMITS.width.max), `The width of ${what}`),
     height: readNumber(data.height, sizeUpTo(WALL_LIMITS.height.max), `The height of ${what}`),
+    ...('columnDepth' in data && {
+      columnDepth: readNumber(data.columnDepth, sizeUpTo(COLUMN_MAX_DEPTH), `The depth of ${what}`),
+    }),
   }
 }
 

@@ -4,9 +4,8 @@ import type { Template } from './template'
 
 export const baseTwoDoors: Template = {
   label: 'Base, two doors',
-  onLegs: true,
   isBaseCabinet: true,
-  defaults: { name: 'Base 800', heightAboveFloor: 0, width: 800, height: 720, depth: 560 },
+  defaults: { name: 'Base 800', onLegs: true, heightAboveFloor: 0, width: 800, height: 720, depth: 560 },
   limits: {
     width: { min: 200, max: 2800 },
     // Hinges carry doors up to 2500 high (plan section 4.4).

@@ -15,14 +15,14 @@ const base: Cabinet = {
 const csv = (...cabinets: Cabinet[]) => cutListCsv({ cabinets, settings: DEFAULT_SETTINGS })
 
 const PLAN_CSV = [
-  '\uFEFFCabinet,Panel,Material,Thickness,Finished_Length,Finished_Width,Cut_Length,Cut_Width,Qty,Banded_Long,Banded_Short',
-  'Base 800,Side,White 18,18,720,560,720,559,2,1,0',
-  'Base 800,Bottom,White 18,18,764,560,764,559,1,1,0',
-  'Base 800,Top rail (front),White 18,18,764,100,764,99,1,1,0',
-  'Base 800,Top rail (rear),White 18,18,764,100,764,100,1,0,0',
-  'Base 800,Adjustable shelf,White 18,18,762,540,762,539,1,1,0',
-  'Base 800,Door,White 18,18,717,397,715,395,2,2,2',
-  'Base 800,Thin back,Back 3,3,798,718,798,718,1,0,0',
+  '\uFEFFCabinet;Panel;Material;Thickness;Finished_Length;Finished_Width;Cut_Length;Cut_Width;Qty;Banded_Long;Banded_Short',
+  'Base 800;Side;White 18;18;720;560;720;559;2;1;0',
+  'Base 800;Bottom;White 18;18;764;560;764;559;1;1;0',
+  'Base 800;Top rail (front);White 18;18;764;100;764;99;1;1;0',
+  'Base 800;Top rail (rear);White 18;18;764;100;764;100;1;0;0',
+  'Base 800;Adjustable shelf;White 18;18;762;540;762;539;1;1;0',
+  'Base 800;Door;White 18;18;717;397;715;395;2;2;2',
+  'Base 800;Thin back;Back 3;3;798;718;798;718;1;0;0',
   '',
 ].join('\r\n')
 
@@ -44,16 +44,22 @@ describe('CSV cut list', () => {
     expect(csv(base)).toBe(PLAN_CSV)
   })
 
+  it('writes decimals with a comma', () => {
+    // Two doors in 801: (801 - 6) / 2 = 397.5 each.
+    expect(csv({ ...base, width: 801 })).toContain(';Door;White 18;18;717;397,5;715;396;2;2;2\r\n')
+  })
+
   it('does not merge cabinets that share a name', () => {
     const sides = csv(base, { ...base, id: 'c2' })
       .split('\r\n')
-      .filter((row) => row.includes(',Side,'))
-    expect(sides).toEqual(Array(2).fill('Base 800,Side,White 18,18,720,560,720,559,2,1,0'))
+      .filter((row) => row.includes(';Side;'))
+    expect(sides).toEqual(Array(2).fill('Base 800;Side;White 18;18;720;560;720;559;2;1;0'))
   })
 
   it.each([
     ['Долен шкаф - 800', 'Долен шкаф - 800'],
-    ['Sink, left', '"Sink, left"'],
+    ['Sink, left', 'Sink, left'],
+    ['Sink; left', '"Sink; left"'],
     ['The "big" one', '"The ""big"" one"'],
     ['Two\nlines', '"Two\nlines"'],
     ['=1+1', "'=1+1"],
@@ -62,6 +68,6 @@ describe('CSV cut list', () => {
     ['@SUM(A1)', "'@SUM(A1)"],
     ['=HYPERLINK("x","y")', `"'=HYPERLINK(""x"",""y"")"`],
   ])('writes the cabinet name %j as %s', (name, field) => {
-    expect(csv({ ...base, name })).toContain(`\r\n${field},Side,`)
+    expect(csv({ ...base, name })).toContain(`\r\n${field};Side;`)
   })
 })

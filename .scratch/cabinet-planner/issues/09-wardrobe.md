@@ -37,3 +37,4 @@ Add the hinged wardrobe with hanging space on one side and shelves on the other.
 - **For the owner:** the plan has nothing to stop a wardrobe from tipping over. Fix it to the wall.
 - **Drawings:** in the default bottom, the letter of the divider's rear bolt hole is just outside the panel, next to its hole. No labels overlap.
 - Checked at every whole height, at six widths and with the hanging rail on both sides: no clash, collision or overlap. The tests keep a coarser version of this.
+- **Owner's decision, replacing the comment about legs:** every cabinet has a checkbox for legs, and the wardrobe is off them by default. It is then 2100 high, with its handles centred 1050 up the body. Wardrobes saved before this change also lose their legs. Without legs the doors are 1.5 above the floor.

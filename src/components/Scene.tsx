@@ -1,5 +1,5 @@
 import { Line, OrbitControls } from '@react-three/drei'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { memo, useMemo, useState } from 'react'
 import { BoxGeometry, EdgesGeometry, PlaneGeometry } from 'three'
 import { findProblems, worstSeverity } from '../model/checks'
@@ -28,6 +28,8 @@ const SELECTION_COLOR = '#0369a1'
 const SELECTION_MARGIN = 20
 const ERROR = { outline: '#dc2626', board: '#fecaca' }
 const WARNING = { outline: '#b45309', board: '#fef3c7' }
+
+const COLUMN_COLOR = '#a3a3a3'
 
 const CAMERA = { fov: 45, near: 50, far: 100000 }
 
@@ -84,7 +86,7 @@ export function Scene({ showFronts, open }: FrontView) {
           key={obstacle.id}
           obstacle={obstacle}
           selected={obstacle.id === selectedId}
-          overlapped={worstSeverity(problems, obstacle.id) !== undefined}
+          severity={worstSeverity(problems, obstacle.id)}
         />
       ))}
       {cabinets.map((cabinet) => (
@@ -169,43 +171,76 @@ function Outline({
 function ObstacleModel({
   obstacle,
   selected,
-  overlapped,
+  severity,
 }: {
   obstacle: Obstacle
   selected: boolean
-  overlapped: boolean
+  severity: Severity | undefined
 }) {
   const select = useSelectionStore((s) => s.select)
-  const { x, heightAboveFloor, width, height } = obstacle
+  const { x, heightAboveFloor, width, height, columnDepth } = obstacle
   const area = obstacleArea(obstacle)
+  const front = columnDepth ?? 1
+  const onClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation()
+    // A larger movement was orbiting.
+    if (event.delta <= 2) select(obstacle.id)
+  }
 
   return (
     <>
-      <group
-        position={[x + width / 2, heightAboveFloor + height / 2, 1]}
-        scale={[width, height, 1]}
-        onClick={(event) => {
-          event.stopPropagation()
-          // A larger movement was orbiting.
-          if (event.delta <= 2) select(obstacle.id)
-        }}
-      >
-        <mesh>
-          <planeGeometry />
-          <meshBasicMaterial
-            color="#7c8f97"
-            polygonOffset
-            polygonOffsetFactor={-1}
-            polygonOffsetUnits={-1}
+      {columnDepth === undefined ? (
+        <FlatObstacle
+          position={[x + width / 2, heightAboveFloor + height / 2, front]}
+          scale={[width, height, 1]}
+          onClick={onClick}
+        />
+      ) : (
+        <group onClick={onClick}>
+          <Board
+            position={{ x, y: heightAboveFloor, z: 0 }}
+            extent={{ x: width, y: height, z: columnDepth }}
+            color={COLUMN_COLOR}
           />
-        </mesh>
-        <lineSegments geometry={unitSquareEdges} raycast={() => null}>
-          <lineBasicMaterial color="#1c1917" />
-        </lineSegments>
-      </group>
-      {overlapped && <Outline area={area} z={1} color={WARNING.outline} dashed />}
-      {selected && <Outline area={area} z={1} color={SELECTION_COLOR} margin={SELECTION_MARGIN} />}
+        </group>
+      )}
+      {severity && (
+        <Outline
+          area={area}
+          z={front}
+          color={(severity === 'error' ? ERROR : WARNING).outline}
+          dashed={severity === 'warning'}
+        />
+      )}
+      {selected && (
+        <Outline area={area} z={front} color={SELECTION_COLOR} margin={SELECTION_MARGIN} />
+      )}
     </>
+  )
+}
+
+interface FlatObstacleProps {
+  position: [number, number, number]
+  scale: [number, number, number]
+  onClick: (event: ThreeEvent<MouseEvent>) => void
+}
+
+function FlatObstacle(props: FlatObstacleProps) {
+  return (
+    <group {...props}>
+      <mesh>
+        <planeGeometry />
+        <meshBasicMaterial
+          color="#7c8f97"
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-1}
+        />
+      </mesh>
+      <lineSegments geometry={unitSquareEdges} raycast={() => null}>
+        <lineBasicMaterial color="#1c1917" />
+      </lineSegments>
+    </group>
   )
 }
 

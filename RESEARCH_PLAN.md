@@ -13,7 +13,7 @@ The first user is the owner, building a garage kitchen. Others can use the app, 
 **v1 is done** when one real 800 mm two-door base cabinet has been built from the app's output.
 
 **In v1**
-- One straight wall with rectangular obstacles
+- One straight wall with rectangular obstacles and concrete columns
 - Seven templates (section 6)
 - 3D view, 2D drilling drawings, CSV cut list, PDF
 - Several projects saved in the browser, plus saving to and opening from a file
@@ -194,7 +194,7 @@ Only a thickness (default 38) that adds to height, and a total length on the sho
 ## 5. Checks
 
 **Errors block the export:**
-- Cabinets overlap, or extend past the wall
+- Cabinets overlap each other or a column, or extend past the wall
 - Holes on a panel collide, including holes drilled from opposite faces
 - The hinge cannot achieve the door gap
 - A door is beyond the hinge limits
@@ -202,12 +202,14 @@ Only a thickness (default 38) that adds to height, and a total length on the sho
 - A panel is larger than the sheet
 
 **Warnings do not block it:**
-- A cabinet overlaps an obstacle
+- A cabinet overlaps an obstacle that is not a column
 - A shelf span is over the limit
 - A door is wider than 600
 - A drawer uses the 3 mm bottom
 
 ## 6. Templates
+
+Legs are a choice for every cabinet. The table gives the default.
 
 | Template | W × H × D | Contents |
 | --- | --- | --- |
@@ -217,25 +219,25 @@ Only a thickness (default 38) that adds to height, and a total length on the sho
 | Drawer base | 600 × 720 × 560, on legs | 3 equal drawers |
 | Wall cabinet | 800 × 720 × 320, bottom at 1400 | 1 or 2 doors, 2 adjustable shelves, back rail at the top |
 | Open shelf unit | 800 × 1800 × 400, no legs | No doors, 1 fixed and 3 adjustable shelves |
-| Wardrobe | 1200 × 2100 × 600, on legs | 2 doors, layout below |
+| Wardrobe | 1200 × 2100 × 600, no legs | 2 doors, layout below |
 
-**Wardrobe layout:** a full-width fixed shelf leaves 300 clear below the top. A divider runs from the bottom to that shelf, making two compartments 573 wide. One side has a hanging rail. The other has one fixed middle shelf and four adjustable shelves. Two of the legs are under the divider.
+**Wardrobe layout:** a full-width fixed shelf leaves 300 clear below the top. A divider runs from the bottom to that shelf, making two compartments 573 wide. One side has a hanging rail. The other has one fixed middle shelf and four adjustable shelves. If it is put on legs, two more of them are under the divider.
 
 ## 7. Exports
 
 ### CSV cut list
 
-UTF-8 with a byte-order mark, so Excel opens it correctly. Identical panels are grouped. `Banded_Long` and `Banded_Short` count the banded edges along the length and the width.
+UTF-8 with a byte-order mark, semicolons between the values and a comma as the decimal mark, so Excel opens it correctly with Bulgarian regional settings. Identical panels are grouped. `Banded_Long` and `Banded_Short` count the banded edges along the length and the width.
 
 ```csv
-Cabinet,Panel,Material,Thickness,Finished_Length,Finished_Width,Cut_Length,Cut_Width,Qty,Banded_Long,Banded_Short
-Base 800,Side,White 18,18,720,560,720,559,2,1,0
-Base 800,Bottom,White 18,18,764,560,764,559,1,1,0
-Base 800,Top rail (front),White 18,18,764,100,764,99,1,1,0
-Base 800,Top rail (rear),White 18,18,764,100,764,100,1,0,0
-Base 800,Adjustable shelf,White 18,18,762,540,762,539,1,1,0
-Base 800,Door,White 18,18,717,397,715,395,2,2,2
-Base 800,Thin back,Back 3,3,798,718,798,718,1,0,0
+Cabinet;Panel;Material;Thickness;Finished_Length;Finished_Width;Cut_Length;Cut_Width;Qty;Banded_Long;Banded_Short
+Base 800;Side;White 18;18;720;560;720;559;2;1;0
+Base 800;Bottom;White 18;18;764;560;764;559;1;1;0
+Base 800;Top rail (front);White 18;18;764;100;764;99;1;1;0
+Base 800;Top rail (rear);White 18;18;764;100;764;100;1;0;0
+Base 800;Adjustable shelf;White 18;18;762;540;762;539;1;1;0
+Base 800;Door;White 18;18;717;397;715;395;2;2;2
+Base 800;Thin back;Back 3;3;798;718;798;718;1;0;0
 ```
 
 ### PDF

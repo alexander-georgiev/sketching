@@ -6,9 +6,8 @@ import type { Template } from './template'
 
 export const openShelfUnit: Template = {
   label: 'Open shelf unit',
-  onLegs: false,
   isBaseCabinet: false,
-  defaults: { name: 'Shelves 800', heightAboveFloor: 0, width: 800, height: 1800, depth: 400 },
+  defaults: { name: 'Shelves 800', onLegs: false, heightAboveFloor: 0, width: 800, height: 1800, depth: 400 },
   limits: {
     width: { min: 200, max: 2800 },
     // From where its four shelves still have spare pin holes, to the length of a sheet.

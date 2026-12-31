@@ -117,6 +117,19 @@ export function NameField(field: FieldProps<string>) {
   )
 }
 
+export function CheckboxField({ label, value, onChange }: FieldProps<boolean>) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={value}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      {label}
+    </label>
+  )
+}
+
 interface SelectFieldProps<T> extends FieldProps<T> {
   choices: readonly { value: T; label: string }[]
 }

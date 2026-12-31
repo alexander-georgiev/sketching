@@ -69,6 +69,8 @@ export interface Cabinet extends Partial<CabinetOptions> {
   name: string
   /** Distance from the wall's left end to the cabinet body. */
   x: number
+  /** Whether legs of the project's leg height carry the body. */
+  onLegs: boolean
   /** Height of the cabinet's lowest point: the feet if it stands on legs, otherwise the body. */
   heightAboveFloor: number
   /** Body dimensions, excluding legs, fronts and the thin back. */
@@ -86,6 +88,8 @@ export interface Obstacle {
   heightAboveFloor: number
   width: number
   height: number
+  /** Only on a column, which is solid and as high as the wall: how far it stands out from the wall. */
+  columnDepth?: number
 }
 
 export interface Project {

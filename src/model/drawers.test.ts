@@ -66,16 +66,16 @@ describe('default drawer base', () => {
   it('has the panels from the plan, grouped in the CSV', () => {
     const rows = cutListCsv({ cabinets: [drawers], settings: DEFAULT_SETTINGS }).split('\r\n')
     expect(rows.slice(1, -1)).toEqual([
-      'Drawers 600,Side,White 18,18,720,560,720,559,2,1,0',
-      'Drawers 600,Bottom,White 18,18,564,560,564,559,1,1,0',
-      'Drawers 600,Top rail (front),White 18,18,564,100,564,99,1,1,0',
-      'Drawers 600,Top rail (rear),White 18,18,564,100,564,100,1,0,0',
-      'Drawers 600,Drawer front,White 18,18,237,597,235,595,3,2,2',
-      'Drawers 600,Drawer box side,White 18,18,550,183,550,182,6,1,0',
-      'Drawers 600,Drawer box front,White 18,18,502,183,502,182,3,1,0',
-      'Drawers 600,Drawer box back,White 18,18,502,183,502,182,3,1,0',
-      'Drawers 600,Drawer box bottom,White 18,18,502,514,502,514,3,0,0',
-      'Drawers 600,Thin back,Back 3,3,598,718,598,718,1,0,0',
+      'Drawers 600;Side;White 18;18;720;560;720;559;2;1;0',
+      'Drawers 600;Bottom;White 18;18;564;560;564;559;1;1;0',
+      'Drawers 600;Top rail (front);White 18;18;564;100;564;99;1;1;0',
+      'Drawers 600;Top rail (rear);White 18;18;564;100;564;100;1;0;0',
+      'Drawers 600;Drawer front;White 18;18;237;597;235;595;3;2;2',
+      'Drawers 600;Drawer box side;White 18;18;550;183;550;182;6;1;0',
+      'Drawers 600;Drawer box front;White 18;18;502;183;502;182;3;1;0',
+      'Drawers 600;Drawer box back;White 18;18;502;183;502;182;3;1;0',
+      'Drawers 600;Drawer box bottom;White 18;18;502;514;502;514;3;0;0',
+      'Drawers 600;Thin back;Back 3;3;598;718;598;718;1;0;0',
     ])
   })
 

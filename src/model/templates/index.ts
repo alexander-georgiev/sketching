@@ -51,4 +51,7 @@ export const DEFAULT_OBSTACLE: Omit<Obstacle, 'id'> = {
   height: 400,
 }
 
+export const DEFAULT_COLUMN = { name: 'Concrete column', width: 400, columnDepth: 400 }
+
 export const OBSTACLE_MIN_SIZE = 10
+export const COLUMN_MAX_DEPTH = 2000

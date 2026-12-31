@@ -5,9 +5,8 @@ import type { Template } from './template'
 
 export const drawerBase: Template = {
   label: 'Drawer base',
-  onLegs: true,
   isBaseCabinet: true,
-  defaults: { name: 'Drawers 600', heightAboveFloor: 0, width: 600, height: 720, depth: 560 },
+  defaults: { name: 'Drawers 600', onLegs: true, heightAboveFloor: 0, width: 600, height: 720, depth: 560 },
   limits: {
     // The narrowest box front that takes the smallest handle.
     width: { min: 300, max: 1200 },

@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import type { CabinetOptionId } from './model/cabinetOptions'
-import { findFreeX } from './model/layout'
+import { findFreeColumnX, findFreeX, fitColumns } from './model/layout'
 import { newProject } from './model/projectFile'
-import { DEFAULT_OBSTACLE, TEMPLATES } from './model/templates'
+import { DEFAULT_COLUMN, DEFAULT_OBSTACLE, TEMPLATES } from './model/templates'
 import type {
   Cabinet,
   HardwareValue,
@@ -30,7 +30,14 @@ interface ProjectStore extends PersistedState {
     change: Partial<
       Pick<
         Cabinet,
-        'name' | 'x' | 'heightAboveFloor' | 'width' | 'height' | 'depth' | CabinetOptionId
+        | 'name'
+        | 'x'
+        | 'onLegs'
+        | 'heightAboveFloor'
+        | 'width'
+        | 'height'
+        | 'depth'
+        | CabinetOptionId
       >
     >,
   ) => void
@@ -39,6 +46,8 @@ interface ProjectStore extends PersistedState {
   deleteCabinet: (id: string) => void
   /** Returns the new obstacle's id. */
   addObstacle: () => string
+  /** Returns the new column's id. */
+  addColumn: () => string
   updateObstacle: (id: string, change: Partial<Omit<Obstacle, 'id'>>) => void
   deleteObstacle: (id: string) => void
   createProject: () => void
@@ -74,7 +83,10 @@ export const useProjectStore = create<ProjectStore>()(
     (set) => ({
       project: newProject('Project 1'),
       updateWall: (change) =>
-        set(({ project }) => ({ project: { ...project, wall: { ...project.wall, ...change } } })),
+        set(({ project }) => {
+          const wall = { ...project.wall, ...change }
+          return { project: { ...project, wall, obstacles: fitColumns(project.obstacles, wall) } }
+        }),
       updateSettings: (change) =>
         set(({ project }) => ({
           project: { ...project, settings: { ...project.settings, ...change } },
@@ -123,6 +135,22 @@ export const useProjectStore = create<ProjectStore>()(
             heightAboveFloor: Math.min(heightAboveFloor, wall.height - height),
           }
           return { project: { ...project, obstacles: [...obstacles, obstacle] } }
+        })
+        return id
+      },
+      addColumn: () => {
+        const id = crypto.randomUUID()
+        set(({ project }) => {
+          const { wall, obstacles } = project
+          const column: Obstacle = {
+            ...DEFAULT_COLUMN,
+            id,
+            name: uniqueName(DEFAULT_COLUMN.name, obstacles),
+            x: findFreeColumnX(DEFAULT_COLUMN.width, project),
+            heightAboveFloor: 0,
+            height: wall.height,
+          }
+          return { project: { ...project, obstacles: [...obstacles, column] } }
         })
         return id
       },

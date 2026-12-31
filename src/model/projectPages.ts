@@ -244,10 +244,10 @@ const CABINET_COLUMNS: Column[] = [
 
 const OBSTACLE_COLUMNS: Column[] = [
   { label: 'Letter', width: 20 },
-  { label: 'Obstacle', width: 115 },
+  { label: 'Obstacle', width: 103 },
   { label: 'From the left', width: 36, anchor: 'end' },
   { label: 'From the floor', width: 39, anchor: 'end' },
-  { label: 'W × H', width: 42, anchor: 'end' },
+  { label: 'W × H × D', width: 54, anchor: 'end' },
   { label: 'Top at', width: 25, anchor: 'end' },
 ]
 
@@ -313,7 +313,12 @@ function overview(project: Project, cabinets: NumberedCabinet[]): Drawing[] {
         { text: obstacle.name },
         { text: formatMm(obstacle.x) },
         { text: formatMm(obstacle.heightAboveFloor) },
-        { text: `${formatMm(obstacle.width)} × ${formatMm(obstacle.height)}` },
+        {
+          text: [obstacle.width, obstacle.height, obstacle.columnDepth ?? []]
+            .flat()
+            .map(formatMm)
+            .join(' × '),
+        },
         { text: formatMm(obstacle.heightAboveFloor + obstacle.height) },
       ]),
     )

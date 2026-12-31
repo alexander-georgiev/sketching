@@ -50,15 +50,15 @@ describe('default wardrobe', () => {
   it('has the panels from the plan in its cut list', () => {
     const csv = cutListCsv({ cabinets: [wardrobe()], settings: DEFAULT_SETTINGS })
     expect(csv.trim().split('\r\n').slice(1)).toEqual([
-      'Wardrobe 1200,Side,White 18,18,2100,600,2100,599,2,1,0',
-      'Wardrobe 1200,Bottom,White 18,18,1164,600,1164,599,1,1,0',
-      'Wardrobe 1200,Top,White 18,18,1164,600,1164,599,1,1,0',
-      'Wardrobe 1200,Fixed shelf (top),White 18,18,1164,580,1164,579,1,1,0',
-      'Wardrobe 1200,Divider,White 18,18,1746,580,1746,579,1,1,0',
-      'Wardrobe 1200,Fixed shelf (middle),White 18,18,573,580,573,579,1,1,0',
-      'Wardrobe 1200,Adjustable shelf,White 18,18,571,580,571,579,4,1,0',
-      'Wardrobe 1200,Door,White 18,18,2097,597,2095,595,2,2,2',
-      'Wardrobe 1200,Thin back,Back 3,3,1198,2098,1198,2098,1,0,0',
+      'Wardrobe 1200;Side;White 18;18;2100;600;2100;599;2;1;0',
+      'Wardrobe 1200;Bottom;White 18;18;1164;600;1164;599;1;1;0',
+      'Wardrobe 1200;Top;White 18;18;1164;600;1164;599;1;1;0',
+      'Wardrobe 1200;Fixed shelf (top);White 18;18;1164;580;1164;579;1;1;0',
+      'Wardrobe 1200;Divider;White 18;18;1746;580;1746;579;1;1;0',
+      'Wardrobe 1200;Fixed shelf (middle);White 18;18;573;580;573;579;1;1;0',
+      'Wardrobe 1200;Adjustable shelf;White 18;18;571;580;571;579;4;1;0',
+      'Wardrobe 1200;Door;White 18;18;2097;597;2095;595;2;2;2',
+      'Wardrobe 1200;Thin back;Back 3;3;1198;2098;1198;2098;1;0;0',
     ])
   })
 
@@ -162,19 +162,23 @@ describe('handles', () => {
     positions(find(panelsOf(change, settings), 'door-left'), 'handle', 'front')
 
   it('are centred 1050 above the floor, whatever the wardrobe stands on', () => {
-    // The door starts 100 + 1.5 above the floor: 1050 - 101.5 = 948.5, and 64 each way. The holes
-    // are 597 - 45 from the left.
-    expect(handleHeights()).toEqual([[884.5, 552], [1012.5, 552]])
-    expect(handleHeights({ heightAboveFloor: 50 })).toEqual([[834.5, 552], [962.5, 552]])
-    expect(handleHeights({ height: 2400 })).toEqual([[884.5, 552], [1012.5, 552]])
-    expect(handleHeights({}, { ...DEFAULT_SETTINGS, legHeight: 150 })).toEqual([[834.5, 552], [962.5, 552]])
+    // The door starts 1.5 above the floor: 1050 - 1.5 = 1048.5, and 64 each way. The holes are
+    // 597 - 45 from the left.
+    expect(handleHeights()).toEqual([[984.5, 552], [1112.5, 552]])
+    expect(handleHeights({ heightAboveFloor: 50 })).toEqual([[934.5, 552], [1062.5, 552]])
+    expect(handleHeights({ height: 2400 })).toEqual([[984.5, 552], [1112.5, 552]])
+    expect(handleHeights({ onLegs: true })).toEqual([[884.5, 552], [1012.5, 552]])
+    expect(handleHeights({ onLegs: true }, { ...DEFAULT_SETTINGS, legHeight: 150 })).toEqual([
+      [834.5, 552],
+      [962.5, 552],
+    ])
   })
 
   it('are left out and reported when the door does not reach that height', () => {
-    // At 869 the lower hole is 1050 - 64 - 970.5 = 15.5 up the door, and it needs 15.
-    expect(handleHeights({ heightAboveFloor: 869 })).toEqual([[15.5, 552], [143.5, 552]])
-    expect(handleHeights({ heightAboveFloor: 870 })).toEqual([])
-    expect(messages({ heightAboveFloor: 870 })).toEqual(
+    // At 969 the lower hole is 1050 - 64 - 970.5 = 15.5 up the door, and it needs 15.
+    expect(handleHeights({ heightAboveFloor: 969 })).toEqual([[15.5, 552], [143.5, 552]])
+    expect(handleHeights({ heightAboveFloor: 970 })).toEqual([])
+    expect(messages({ heightAboveFloor: 970 })).toEqual(
       ['left', 'right'].map(
         (side) =>
           `error: A handle with holes 128 mm apart does not fit Door (${side}) at its height above the floor. Its handle holes are left out.`,
@@ -191,7 +195,7 @@ describe('hardware', () => {
 
   it('is all on the shopping list', () => {
     const list = shoppingList({
-      cabinets: [wardrobe(), wardrobe({ id: 'c2', x: 1200, hangingRailSide: 'right' })],
+      cabinets: [wardrobe(), wardrobe({ id: 'c2', x: 1200, onLegs: true, hangingRailSide: 'right' })],
       settings: DEFAULT_SETTINGS,
     })
     const quantities = Object.fromEntries(list.map((item) => [item.name, item.quantity]))
@@ -204,13 +208,14 @@ describe('hardware', () => {
       'Shelf pin': 32,
       'Handle, 128 mm hole spacing': 4,
       'Hanging rail, 573 mm': 2,
-      Leg: 12,
+      Leg: 6,
     })
     expect(list.find((item) => item.name.startsWith('Hanging rail'))!.note).toMatch(/not chosen yet/)
   })
 
-  it('has legs under the divider too', () => {
-    const at = legPositions(wardrobe(), DEFAULT_SETTINGS).map(({ x, z }) => [x, z])
+  it('has no legs, or ones under the divider too', () => {
+    expect(legPositions(wardrobe(), DEFAULT_SETTINGS)).toEqual([])
+    const at = legPositions(wardrobe({ onLegs: true }), DEFAULT_SETTINGS).map(({ x, z }) => [x, z])
     expect(at).toEqual(grid([60, 600, 1140], [60, 540]))
   })
 })

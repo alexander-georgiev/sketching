@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { findProblems, worstSeverity, type Problem } from '../model/checks'
-import { freeWallLength, legHeight, maxPosition } from '../model/layout'
-import { OBSTACLE_MIN_SIZE, TEMPLATES, WALL_LIMITS } from '../model/templates'
+import { freeWallLength, isColumn, legHeight, maxPosition } from '../model/layout'
+import { COLUMN_MAX_DEPTH, OBSTACLE_MIN_SIZE, TEMPLATES, WALL_LIMITS } from '../model/templates'
 import type { Cabinet, Obstacle, Settings, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
@@ -10,7 +10,7 @@ import { Button } from './Button'
 import { CabinetOptionFields } from './CabinetOptionFields'
 import { CountertopSettings } from './CountertopSettings'
 import { DoorSettings } from './DoorSettings'
-import { DimensionField, NameField } from './Field'
+import { CheckboxField, DimensionField, NameField } from './Field'
 import { HardwareValues } from './HardwareValues'
 import { SeverityLabel } from './SeverityLabel'
 import { ShelfSettings } from './ShelfSettings'
@@ -21,6 +21,7 @@ export function Sidebar() {
   const duplicateCabinet = useProjectStore((s) => s.duplicateCabinet)
   const deleteCabinet = useProjectStore((s) => s.deleteCabinet)
   const addObstacle = useProjectStore((s) => s.addObstacle)
+  const addColumn = useProjectStore((s) => s.addColumn)
   const deleteObstacle = useProjectStore((s) => s.deleteObstacle)
   const selectedId = useSelectionStore((s) => s.selectedId)
   const select = useSelectionStore((s) => s.select)
@@ -57,7 +58,7 @@ export function Sidebar() {
             Free wall length: <strong className="font-medium">{freeWallLength(project)} mm</strong>
           </p>
           <p className="text-stone-600">
-            Wall width with no cabinet at any height. Obstacles are not subtracted.
+            Wall width with no cabinet at any height and no column. Other obstacles are not subtracted.
           </p>
         </div>
       </section>
@@ -93,6 +94,7 @@ export function Sidebar() {
         </h2>
         <ItemList items={obstacles} problems={problems} />
         <Button onClick={() => select(addObstacle())}>Add obstacle</Button>
+        <Button onClick={() => select(addColumn())}>Add concrete column</Button>
         {obstacle && (
           <Editor item={obstacle}>
             <ObstacleFields key={obstacle.id} obstacle={obstacle} wall={wall} />
@@ -180,7 +182,8 @@ function CabinetFields({
   settings: Settings
 }) {
   const updateCabinet = useProjectStore((s) => s.updateCabinet)
-  const { label, limits, onLegs } = TEMPLATES[cabinet.template]
+  const { onLegs } = cabinet
+  const { label, limits } = TEMPLATES[cabinet.template]
   const totalHeight = cabinet.height + legHeight(cabinet, settings)
 
   return (
@@ -196,6 +199,11 @@ function CabinetFields({
         value={cabinet.x}
         range={{ min: 0, max: maxPosition(cabinet.width, wall.width) }}
         onChange={(x) => updateCabinet(cabinet.id, { x })}
+      />
+      <CheckboxField
+        label={`On legs, ${settings.legHeight} mm`}
+        value={onLegs}
+        onChange={(checked) => updateCabinet(cabinet.id, { onLegs: checked })}
       />
       <DimensionField
         label={onLegs ? 'Height above the floor, to the feet' : 'Height above the floor'}
@@ -242,6 +250,46 @@ function ObstacleFields({ obstacle, wall }: { obstacle: Obstacle; wall: Wall }) 
         range={{ min: 0, max: maxPosition(obstacle.width, wall.width) }}
         onChange={(x) => updateObstacle(obstacle.id, { x })}
       />
+      {isColumn(obstacle) ? (
+        <ColumnSize column={obstacle} wall={wall} />
+      ) : (
+        <FlatObstacleSize obstacle={obstacle} wall={wall} />
+      )}
+    </>
+  )
+}
+
+function ColumnSize({ column, wall }: { column: Obstacle; wall: Wall }) {
+  const updateObstacle = useProjectStore((s) => s.updateObstacle)
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <DimensionField
+          label="Width"
+          value={column.width}
+          range={{ min: OBSTACLE_MIN_SIZE, max: wall.width }}
+          onChange={(width) => updateObstacle(column.id, { width })}
+        />
+        <DimensionField
+          label="Depth"
+          value={column.columnDepth!}
+          range={{ min: OBSTACLE_MIN_SIZE, max: COLUMN_MAX_DEPTH }}
+          onChange={(columnDepth) => updateObstacle(column.id, { columnDepth })}
+        />
+      </div>
+      <p className="text-sm text-stone-600">
+        Solid, and as high as the wall. A cabinet cannot be in the same place.
+      </p>
+    </>
+  )
+}
+
+function FlatObstacleSize({ obstacle, wall }: { obstacle: Obstacle; wall: Wall }) {
+  const updateObstacle = useProjectStore((s) => s.updateObstacle)
+
+  return (
+    <>
       <DimensionField
         label="Height above the floor"
         value={obstacle.heightAboveFloor}

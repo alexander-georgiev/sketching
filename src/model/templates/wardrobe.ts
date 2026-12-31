@@ -30,11 +30,16 @@ const RAIL_BELOW_SHELF = 60
 
 export const wardrobe: Template = {
   label: 'Wardrobe',
-  // The plan does not say. Without legs its doors would be 1.5 above the floor.
-  onLegs: true,
   hasDivider: true,
   isBaseCabinet: false,
-  defaults: { name: 'Wardrobe 1200', heightAboveFloor: 0, width: 1200, height: 2100, depth: 600 },
+  defaults: {
+    name: 'Wardrobe 1200',
+    onLegs: false,
+    heightAboveFloor: 0,
+    width: 1200,
+    height: 2100,
+    depth: 600,
+  },
   limits: {
     // From two usable compartments to the widest doors that hinges carry at the default height.
     width: { min: 600, max: 1700 },

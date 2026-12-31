@@ -18,7 +18,7 @@ See every panel's finished size and cut size, and download a cut list that a sho
 
 - [x] The default two-door base cabinet produces exactly the CSV rows in plan section 7
 - [x] Identical panels are grouped with a quantity, and panels with different banding stay separate
-- [ ] A cabinet with a Cyrillic name, or a name containing a comma or quote, opens correctly in Excel
+- [x] A cabinet with a Cyrillic name, or a name containing a comma or quote, opens correctly in Excel
 
 ## Comments
 
@@ -29,3 +29,4 @@ See every panel's finished size and cut size, and download a cut list that a sho
 - A finished size can end in .5, for example doors on a cabinet with an odd width. It is not rounded. Cut sizes are always whole.
 - Projects saved before banding thickness became a setting use 0.8.
 - The panel list is closed until "Show panels" is pressed, to leave room for the 3D view.
+- **Owner's decision, replacing the first comment:** the CSV uses `;` between values and a comma as the decimal mark, because sizes are written as 3,15. Checked in Excel with Bulgarian regional settings: a name with Cyrillic, a comma, quotes and a semicolon stays in one cell, and 397,5 is read as a number. On a PC with English regional settings, import it as text instead.

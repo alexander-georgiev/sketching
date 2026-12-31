@@ -17,9 +17,8 @@ import type { Template } from './template'
 
 export const wallCabinet: Template = {
   label: 'Wall cabinet',
-  onLegs: false,
   isBaseCabinet: false,
-  defaults: { name: 'Wall 800', heightAboveFloor: 1400, width: 800, height: 720, depth: 320 },
+  defaults: { name: 'Wall 800', onLegs: false, heightAboveFloor: 1400, width: 800, height: 720, depth: 320 },
   limits: {
     width: { min: 200, max: 2800 },
     // Hinges carry doors up to 2500 high (plan section 4.4).

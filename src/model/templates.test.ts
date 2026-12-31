@@ -42,12 +42,12 @@ describe('sink base', () => {
 
   it('has no shelf, no thin back and no sink in the cut list', () => {
     expect(csvRows('sink-base')).toEqual([
-      'Sink 800,Side,White 18,18,720,560,720,559,2,1,0',
-      'Sink 800,Bottom,White 18,18,764,560,764,559,1,1,0',
-      'Sink 800,Top rail (front),White 18,18,764,100,764,99,1,1,0',
-      'Sink 800,Top rail (rear),White 18,18,764,100,764,100,1,0,0',
-      'Sink 800,Back rail,White 18,18,764,100,764,100,1,0,0',
-      'Sink 800,Door,White 18,18,717,397,715,395,2,2,2',
+      'Sink 800;Side;White 18;18;720;560;720;559;2;1;0',
+      'Sink 800;Bottom;White 18;18;764;560;764;559;1;1;0',
+      'Sink 800;Top rail (front);White 18;18;764;100;764;99;1;1;0',
+      'Sink 800;Top rail (rear);White 18;18;764;100;764;100;1;0;0',
+      'Sink 800;Back rail;White 18;18;764;100;764;100;1;0;0',
+      'Sink 800;Door;White 18;18;717;397;715;395;2;2;2',
     ])
   })
 
@@ -69,13 +69,13 @@ describe('wall cabinet', () => {
 
   it('has the panels from the plan, with shelves that stop short of the back rail', () => {
     expect(csvRows('wall-cabinet')).toEqual([
-      'Wall 800,Side,White 18,18,720,320,720,319,2,1,0',
-      'Wall 800,Bottom,White 18,18,764,320,764,319,1,1,0',
-      'Wall 800,Top,White 18,18,764,320,764,319,1,1,0',
-      'Wall 800,Back rail,White 18,18,764,100,764,100,1,0,0',
-      'Wall 800,Adjustable shelf,White 18,18,762,282,762,281,2,1,0',
-      'Wall 800,Door,White 18,18,717,397,715,395,2,2,2',
-      'Wall 800,Thin back,Back 3,3,798,718,798,718,1,0,0',
+      'Wall 800;Side;White 18;18;720;320;720;319;2;1;0',
+      'Wall 800;Bottom;White 18;18;764;320;764;319;1;1;0',
+      'Wall 800;Top;White 18;18;764;320;764;319;1;1;0',
+      'Wall 800;Back rail;White 18;18;764;100;764;100;1;0;0',
+      'Wall 800;Adjustable shelf;White 18;18;762;282;762;281;2;1;0',
+      'Wall 800;Door;White 18;18;717;397;715;395;2;2;2',
+      'Wall 800;Thin back;Back 3;3;798;718;798;718;1;0;0',
     ])
     expect(boxes(panels)).toMatchObject({
       top: [[18, 782], [702, 720], [0, 320]],
@@ -129,12 +129,12 @@ describe('open shelf unit', () => {
 
   it('has the panels from the plan', () => {
     expect(csvRows('open-shelf-unit')).toEqual([
-      'Shelves 800,Side,White 18,18,1800,400,1800,399,2,1,0',
-      'Shelves 800,Bottom,White 18,18,764,400,764,399,1,1,0',
-      'Shelves 800,Top,White 18,18,764,400,764,399,1,1,0',
-      'Shelves 800,Fixed shelf,White 18,18,764,380,764,379,1,1,0',
-      'Shelves 800,Adjustable shelf,White 18,18,762,380,762,379,3,1,0',
-      'Shelves 800,Thin back,Back 3,3,798,1798,798,1798,1,0,0',
+      'Shelves 800;Side;White 18;18;1800;400;1800;399;2;1;0',
+      'Shelves 800;Bottom;White 18;18;764;400;764;399;1;1;0',
+      'Shelves 800;Top;White 18;18;764;400;764;399;1;1;0',
+      'Shelves 800;Fixed shelf;White 18;18;764;380;764;379;1;1;0',
+      'Shelves 800;Adjustable shelf;White 18;18;762;380;762;379;3;1;0',
+      'Shelves 800;Thin back;Back 3;3;798;1798;798;1798;1;0;0',
     ])
   })
 

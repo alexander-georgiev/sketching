@@ -22,6 +22,16 @@ const obstacle = (change: Partial<Obstacle> = {}): Obstacle => ({
   ...change,
 })
 
+const column = (x: number): Obstacle => ({
+  id: 'column',
+  name: 'Concrete column',
+  x,
+  heightAboveFloor: 0,
+  width: 400,
+  height: 2600,
+  columnDepth: 400,
+})
+
 const project = (cabinets: Cabinet[], obstacles: Obstacle[] = []): Project => ({
   id: 'p1',
   name: 'Project 1',
@@ -54,6 +64,13 @@ describe('overlaps', () => {
   it('counts the legs as part of a cabinet', () => {
     expect(overlaps([cabinet('a', 0), cabinet('b', 0, { heightAboveFloor: 819 })])).toHaveLength(1)
     expect(overlaps([cabinet('a', 0)], [obstacle({ height: 50 })])).toHaveLength(1)
+    const low = cabinet('a', 0, { onLegs: false })
+    expect(overlaps([low, cabinet('b', 0, { heightAboveFloor: 720 })])).toEqual([])
+  })
+
+  it('reports a cabinet in the place of a column as an error, but not one that touches it', () => {
+    const above = cabinet('b', 1100, { heightAboveFloor: 1400 })
+    expect(overlaps([cabinet('a', 200), above], [column(1000)])).toEqual([['error', 'b', 'column']])
   })
 
   it('reports an obstacle behind a cabinet as a warning, but not a window above it', () => {
@@ -84,8 +101,18 @@ it('lets a real wall cabinet hang above a base cabinet, but not in front of a ta
 })
 
 describe('snapping', () => {
-  const snap = (x: number, others: Cabinet[], change?: Partial<Cabinet>) =>
-    snapCabinetX(cabinet('moved', x, change), project(others), 50)
+  const snap = (
+    x: number,
+    others: Cabinet[],
+    change?: Partial<Cabinet>,
+    obstacles?: Obstacle[],
+  ) => snapCabinetX(cabinet('moved', x, change), project(others, obstacles), 50)
+
+  it('touches both sides of a column at any height, but passes other obstacles', () => {
+    expect(snap(1180, [], {}, [column(2000)])).toBe(1200)
+    expect(snap(2390, [], { heightAboveFloor: 1400 }, [column(2000)])).toBe(2400)
+    expect(snap(1180, [], {}, [obstacle({ x: 2000 })])).toBe(1180)
+  })
 
   it('touches the nearest side of a neighbour exactly, from both sides', () => {
     const neighbour = cabinet('a', 1501, { width: 733 })
@@ -142,6 +169,12 @@ describe('first free position', () => {
     expect(free([cabinet('a', 0, { width: 2800 })], [obstacle({ x: 3300 })])).toBe(2800)
   })
 
+  it('never uses the place of a column', () => {
+    expect(free([], [column(0)])).toBe(400)
+    // Only 2400-4000 is free of cabinets and columns, and the pipe leaves 750 on each side.
+    expect(free([cabinet('a', 0, { width: 2000 })], [column(2000), obstacle({ x: 3150 })])).toBe(2400)
+  })
+
   it('falls back to the left end when the wall is full', () => {
     expect(free([cabinet('a', 0, { width: 2800 }), cabinet('b', 2800, { width: 500 })])).toBe(0)
   })
@@ -159,6 +192,11 @@ describe('free wall length', () => {
         ]),
       ),
     ).toBe(2800)
+  })
+
+  it('leaves out columns, but not other obstacles', () => {
+    const obstacles = [column(1000), obstacle({ x: 2000 })]
+    expect(freeWallLength(project([cabinet('a', 0)], obstacles))).toBe(2800)
   })
 
   it('ignores whatever is past the end of the wall', () => {

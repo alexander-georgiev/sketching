@@ -67,3 +67,7 @@ _Avoid_: Room
 **Obstacle**:
 A rectangular area of the wall occupied by something that cabinets may clash with, such as a window, socket or pipe.
 _Avoid_: Obstruction, utility
+
+**Column**:
+A solid obstacle, such as load-bearing concrete, that stands out from the wall and is as high as it. No cabinet can be in the same place.
+_Avoid_: Block, pillar

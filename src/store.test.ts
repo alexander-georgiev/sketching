@@ -179,3 +179,12 @@ it('opens another project after deleting the current one, or a new one after the
   expect(reloaded).toEqual(project)
   expect(otherProjects).toEqual([])
 })
+it('keeps columns as high as the wall, and puts a new one where nothing is in its way', async () => {
+  const store = await openTab()
+  store.getState().addCabinet('base-two-doors')
+  store.getState().addColumn()
+  store.getState().updateWall({ height: 2400 })
+  expect(store.getState().project.obstacles).toMatchObject([
+    { x: 800, width: 400, columnDepth: 400, heightAboveFloor: 0, height: 2400 },
+  ])
+})

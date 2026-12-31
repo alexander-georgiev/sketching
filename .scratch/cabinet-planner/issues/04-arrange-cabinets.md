@@ -33,3 +33,4 @@ Place several cabinets along the wall, around windows, sockets and pipes.
 - Errors are red with a solid outline and "Error:" in the sidebar. Warnings are amber with a dashed outline and "Warning:". An overlapped obstacle's outline shows through the cabinet in front of it.
 - Shrinking the wall or widening a cabinet can leave it past the wall's end. This is not highlighted yet: that check is in issue 10.
 - The wall cabinet template does not exist yet (issue 07), so the second item was checked with a base cabinet raised to 1400.
+- **Added later for the owner:** a concrete column, 400 wide and 400 deep by default, and always as high as the wall. It is solid, so a cabinet in the same place is an error and blocks the export, unlike with other obstacles. Cabinets snap to its sides, and it is subtracted from the free wall length. No check covers doors that would hit a column deeper than the cabinet beside it.

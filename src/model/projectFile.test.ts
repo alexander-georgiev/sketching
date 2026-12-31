@@ -8,6 +8,7 @@ const cabinet = {
   id: 'c1',
   template: 'base-two-doors',
   name: 'Мивка',
+  onLegs: true,
   x: 250,
   heightAboveFloor: 0,
   width: 901,
@@ -52,6 +53,18 @@ describe('project file', () => {
       obstacles: [],
       cabinets: [{ name: 'Base 800', x: 0, heightAboveFloor: 0, width: 800, height: 720, depth: 560 }],
     })
+  })
+
+  it('gives cabinets saved before legs were a choice the legs of their template', () => {
+    const cabinets = ['base-two-doors', 'wardrobe'].map((template) => ({ id: template, template }))
+    const project = parseProject(fileWith({ ...content, cabinets }))
+    expect(project.cabinets.map((c) => c.onLegs)).toEqual([true, false])
+  })
+
+  it('makes columns as high as the wall', () => {
+    const column = { ...content.obstacles[0], columnDepth: 400 }
+    const { obstacles } = parseProject(fileWith({ ...content, obstacles: [column] }))
+    expect(obstacles).toEqual([{ ...column, heightAboveFloor: 0, height: 2450 }])
   })
 
   const hardwareFrom = (hardwareValues: unknown) =>
@@ -113,6 +126,8 @@ describe('project file', () => {
     ['a handle size that does not exist', fileWith({ ...content, settings: { handleSpacing: 100 } }), /handleSpacing” must be one of: 96, 128/],
     ['a damaged option', withCabinet({ hingeSide: null }), /“Hinges” of cabinet 1 must be one of: left, right/],
     ['an unknown template', withCabinet({ template: 'constructor' }), /“constructor”, does not exist/],
+    ['a damaged choice of legs', withCabinet({ onLegs: 'yes' }), /cabinet 1 is on legs/],
+    ['a damaged column', fileWith({ ...content, obstacles: [{ ...content.obstacles[0], columnDepth: null }] }), /depth of obstacle 1/],
     ['a damaged obstacle', fileWith({ ...content, obstacles: [{ ...content.obstacles[0], width: null }] }), /width of obstacle 1/],
     ['duplicate cabinet ids', fileWith({ ...content, cabinets: [cabinet, cabinet] }), /same id, “c1”/],
   ])('rejects %s', (_, text, message) => {
