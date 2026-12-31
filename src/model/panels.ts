@@ -1,3 +1,4 @@
+import { legHeight } from './layout'
 import type { Axis, Cabinet, Panel, Settings, Vec3 } from './types'
 
 const RAIL_WIDTH = 100
@@ -7,7 +8,11 @@ const THIN_BACK_INSET = 1
 
 /** The body's left, lower, rear corner, from the wall's left end at floor level. */
 export function bodyOrigin(cabinet: Cabinet, settings: Settings): Vec3 {
-  return { x: cabinet.x, y: settings.legHeight, z: settings.thinBackThickness }
+  return {
+    x: cabinet.x,
+    y: (cabinet.heightAboveFloor ?? 0) + legHeight(cabinet, settings),
+    z: settings.thinBackThickness,
+  }
 }
 
 /** The panel's extent along each axis. */
