@@ -17,7 +17,7 @@ export type Overlap =
   | { severity: 'warning'; cabinet: Cabinet; other: Obstacle }
 
 /** Areas sharing less than this only touch. It absorbs rounding in fractional positions. */
-const TOUCH_TOLERANCE = 0.001
+export const TOUCH_TOLERANCE = 0.001
 
 export function legHeight(cabinet: Cabinet, settings: Settings): number {
   return TEMPLATES[cabinet.template].onLegs ? settings.legHeight : 0

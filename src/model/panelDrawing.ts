@@ -34,6 +34,7 @@ import type {
   HolePurpose,
   Panel,
   PanelPoint,
+  PanelProblem,
   PanelSurface,
   Settings,
   Severity,
@@ -64,7 +65,7 @@ const THIN = 0.15
 const OUTLINE = 0.3
 const DATUM = 0.9
 
-const PURPOSES: Record<HolePurpose, string> = {
+export const PURPOSES: Record<HolePurpose, string> = {
   cam: 'Minifix cam',
   bolt: 'Minifix bolt',
   dowel: 'Dowel',
@@ -616,6 +617,7 @@ function header(
   panel: Panel,
   settings: Settings,
   unconfirmed: HardwareValueId[],
+  problems: readonly PanelProblem[],
 ): Shape[] {
   const width = SHEET.width - 2 * MARGIN
   const titleEnd = `: ${panel.fullName}`
@@ -654,7 +656,7 @@ function header(
   }
 
   const messages = (severity: Severity) =>
-    panel.problems.filter((p) => p.severity === severity).map((p) => p.message)
+    problems.filter((p) => p.severity === severity).map((p) => p.message)
   const errors = messages('error')
   if (errors.length) addWarning(`ERROR: ${errors.join(' ')} Do not drill from this drawing.`)
   const warnings = messages('warning')
@@ -736,16 +738,22 @@ function legend(panel: Panel, groups: HoleGroup[], unconfirmed: HardwareValueId[
  * The drilling drawing of one panel on an A4 sheet (plan section 7).
  *
  * Every drilled face gets its own view, so nothing is ever shown through the panel, and every
- * drilled edge gets a strip next to it.
+ * drilled edge gets a strip next to it. `problems` are printed at the top: in the app, those from
+ * findDrawingProblems, which also cover what is wrong with the rest of the cabinet.
  */
-export function drawPanel(cabinetName: string, panel: Panel, settings: Settings): Drawing {
+export function drawPanel(
+  cabinetName: string,
+  panel: Panel,
+  settings: Settings,
+  problems: readonly PanelProblem[] = panel.problems,
+): Drawing {
   const groups = groupHoles(panel)
   const letters = new Map(
     groups.flatMap(({ letter, holes }) => holes.map((hole) => [hole, letter] as const)),
   )
   const unconfirmed = unconfirmedValues(panel, settings)
 
-  const head = header(cabinetName, panel, settings, unconfirmed)
+  const head = header(cabinetName, panel, settings, unconfirmed, problems)
   const key = legend(panel, groups, unconfirmed)
   const keyBox = boundingBox(key)
   const keyTop = SHEET.height - MARGIN - keyBox.bottom

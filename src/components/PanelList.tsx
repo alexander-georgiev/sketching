@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { downloadFile } from '../download'
+import { exportBlockedReason } from '../model/checks'
 import { cutListCsv } from '../model/csv'
 import { groupPanels, materialLabel, type PanelGroup, type PanelSize } from '../model/cutList'
 import { generatePanels } from '../model/panels'
@@ -15,6 +16,7 @@ export function PanelList() {
   const selectPanel = useSelectionStore((s) => s.selectPanel)
   const [open, setOpen] = useState(false)
   const id = useId()
+  const blockedReason = exportBlockedReason(project)
 
   return (
     <section
@@ -37,12 +39,29 @@ export function PanelList() {
           </button>
           <button
             type="button"
-            onClick={() => downloadFile('cut-list.csv', cutListCsv(project), 'text/csv;charset=utf-8')}
-            className={`rounded bg-sky-800 px-3 py-1.5 text-white hover:bg-sky-900 ${FOCUS_RING}`}
+            // Not `disabled`, which would keep the keyboard from reaching it and its reason.
+            aria-disabled={blockedReason !== undefined}
+            aria-describedby={`${id}-export`}
+            onClick={() => {
+              if (blockedReason) return
+              downloadFile('cut-list.csv', cutListCsv(project), 'text/csv;charset=utf-8')
+            }}
+            className={`rounded border px-3 py-1.5 ${FOCUS_RING} ${
+              blockedReason
+                ? 'cursor-not-allowed border-dashed border-stone-500 bg-stone-200 text-stone-600'
+                : 'border-sky-800 bg-sky-800 text-white hover:bg-sky-900'
+            }`}
           >
             Download CSV
           </button>
         </div>
+        {/* Always there, and short enough for one line, so that errors do not resize the 3D view. */}
+        <p
+          id={`${id}-export`}
+          className={`basis-full text-sm ${blockedReason ? 'text-red-800' : 'text-stone-600'}`}
+        >
+          {blockedReason ?? 'No errors. Export is available.'}
+        </p>
       </div>
 
       <div

@@ -38,6 +38,8 @@ export interface Settings {
   legHeight: number
   /** Distance between a handle's two holes. A cabinet can override it. */
   handleSpacing: HandleSpacing
+  /** A shelf with a longer unsupported span gets a warning. A rule of thumb. */
+  shelfSpanLimit: number
   hardwareValues: Record<HardwareValueId, HardwareValue>
 }
 

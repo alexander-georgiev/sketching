@@ -1,19 +1,18 @@
 import { Line, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { BoxGeometry, EdgesGeometry, PlaneGeometry } from 'three'
+import { findProblems, worstSeverity } from '../model/checks'
 import { doorSwing } from '../model/doorSwing'
 import { panelExtent, toBodyPoint } from '../model/geometry'
 import {
   cabinetArea,
-  findOverlaps,
   legHeight,
   obstacleArea,
-  type Overlap,
   type WallArea,
 } from '../model/layout'
 import { bodyOrigin, generatePanels } from '../model/panels'
-import type { Cabinet, Obstacle, Panel, Settings, Vec3, Wall } from '../model/types'
+import type { Cabinet, Obstacle, Panel, Settings, Severity, Vec3, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
 import { useDragAlongWall } from './useDragAlongWall'
@@ -51,7 +50,7 @@ export function Scene({ showDoors, openDoors }: DoorView) {
   const selectedId = useSelectionStore((s) => s.selectedId)
   const select = useSelectionStore((s) => s.select)
   const { wall, settings, cabinets, obstacles } = project
-  const overlaps = findOverlaps(project)
+  const problems = findProblems(project)
 
   // Kept from the first render so that editing the wall does not move the camera.
   const [initialWall] = useState(wall)
@@ -80,7 +79,7 @@ export function Scene({ showDoors, openDoors }: DoorView) {
           key={obstacle.id}
           obstacle={obstacle}
           selected={obstacle.id === selectedId}
-          overlapped={overlaps.some((o) => o.other.id === obstacle.id)}
+          overlapped={worstSeverity(problems, obstacle.id) !== undefined}
         />
       ))}
       {cabinets.map((cabinet) => (
@@ -91,16 +90,11 @@ export function Scene({ showDoors, openDoors }: DoorView) {
           showDoors={showDoors}
           openDoors={openDoors}
           selected={cabinet.id === selectedId}
-          severity={worstSeverity(cabinet, overlaps)}
+          severity={worstSeverity(problems, cabinet.id)}
         />
       ))}
     </Canvas>
   )
-}
-
-function worstSeverity({ id }: Cabinet, overlaps: Overlap[]): Overlap['severity'] | undefined {
-  const own = overlaps.filter((o) => o.cabinet.id === id || o.other.id === id)
-  return own.find((o) => o.severity === 'error')?.severity ?? own[0]?.severity
 }
 
 function WallAndFloor({ wall }: { wall: Wall }) {
@@ -214,10 +208,11 @@ interface CabinetModelProps extends DoorView {
   cabinet: Cabinet
   settings: Settings
   selected: boolean
-  severity: Overlap['severity'] | undefined
+  severity: Severity | undefined
 }
 
-function CabinetModel({
+/** Memoized so that dragging one cabinet does not render the others. */
+const CabinetModel = memo(function CabinetModel({
   cabinet,
   settings,
   showDoors,
@@ -277,7 +272,7 @@ function CabinetModel({
       )}
     </>
   )
-}
+})
 
 interface PanelModelProps {
   panel: Panel
