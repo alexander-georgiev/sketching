@@ -8,6 +8,7 @@ import { useProjectStore } from '../store'
 import { AddCabinet } from './AddCabinet'
 import { Button } from './Button'
 import { CabinetOptionFields } from './CabinetOptionFields'
+import { CountertopSettings } from './CountertopSettings'
 import { DoorSettings } from './DoorSettings'
 import { DimensionField, NameField } from './Field'
 import { HardwareValues } from './HardwareValues'
@@ -107,6 +108,7 @@ export function Sidebar() {
       </section>
 
       <DoorSettings />
+      <CountertopSettings />
       <HardwareValues />
     </aside>
   )

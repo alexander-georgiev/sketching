@@ -24,6 +24,7 @@ const SETTINGS_LIMITS: Partial<Record<string, Range>> = {
   thinBackThickness: { min: 1, max: 50 },
   doorGap: { min: 0, max: 50 },
   legHeight: { min: 0, max: 1000 },
+  countertopThickness: { min: 10, max: 100 },
 }
 const OTHER_SETTING_LIMITS: Range = { min: 0, max: 10000 }
 
@@ -245,11 +246,11 @@ export function parseProject(text: string, id: string = crypto.randomUUID()): Pr
 
 const RESERVED_ON_WINDOWS = /^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³])\s*(\.|$)/i
 
-export function projectFileName(name: string): string {
+export function projectFileName(name: string, extension: 'json' | 'pdf' = 'json'): string {
   const safe = [...name.normalize('NFC').replace(/[<>:"/\\|?*]|\p{C}/gu, '-')]
     // Keeps Cyrillic names under the 255-byte limit of other systems too.
     .slice(0, 60)
     .join('')
     .replace(/^[\s.]+|[\s.]+$/g, '')
-  return `${RESERVED_ON_WINDOWS.test(safe) ? '_' : ''}${safe || 'project'}.json`
+  return `${RESERVED_ON_WINDOWS.test(safe) ? '_' : ''}${safe || 'project'}.${extension}`
 }

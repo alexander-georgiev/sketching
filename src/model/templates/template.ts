@@ -17,6 +17,8 @@ export interface Template {
   label: string
   /** Whether legs of the project's leg height carry the body. */
   onLegs: boolean
+  /** Whether it counts as a base cabinet, which a countertop lies on (plan section 4.9). */
+  isBaseCabinet: boolean
   defaults: Pick<Cabinet, 'name' | 'heightAboveFloor' | 'width' | 'height' | 'depth'>
   limits: Record<'width' | 'height' | 'depth', Range>
   /** What the sidebar lets the user choose, in this order. */

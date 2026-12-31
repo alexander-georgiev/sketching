@@ -36,6 +36,8 @@ export interface Settings {
   bandingThickness: number
   doorGap: number
   legHeight: number
+  /** Adds to the height of base cabinets. The countertop itself is not a panel. */
+  countertopThickness: number
   /** Distance between a handle's two holes. A cabinet can override it. */
   handleSpacing: HandleSpacing
   hardwareValues: Record<HardwareValueId, HardwareValue>

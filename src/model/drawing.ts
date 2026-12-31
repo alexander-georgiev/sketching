@@ -86,12 +86,53 @@ export function primitives(shapes: Shape[]): Primitive[] {
   return shapes.flatMap((s) => (s.type === 'dimension' ? [...s.lines, s.label] : [s]))
 }
 
+/** Characters by how wide they are at most in Arial and Liberation Sans, for a font size of 1. */
+const CHARACTER_WIDTHS: [width: number, characters: string][] = [
+  [0.34, " !'(),-./:;I[\\]`fijlt|¡¦¨²³´·¸¹ÌÍÎÏìíîïІЇіїј‘’"],
+  [0.45, '*r{}ª°ºгѓґ'],
+  [0.56, '"#$0123456789J_aceksvxyz¢£¤¥§«¯±¶»àáâãäåçèéêë÷ýÿЈаезкстухэѐёєѕќўҐ–“”„€'],
+  [0.62, '+<=>?FLTZ^bdghnopqu~¬µ¿×ßðñòóôõöøùúûüþЃЌГКТбвийнопрцчьяђћѝџ'],
+  [0.67, 'EPSVXYÈÉÊËÝÞЀЁЅЎЕЗРУХдл'],
+  [0.73, '&ABCDHKNRUÀÁÂÃÄÅÇÐÑÙÚÛÜЄЍЏАБВДИЙЛНПСЧЬЭЯжъ'],
+  [0.79, 'GOQw©®ÒÓÔÕÖØОЦм'],
+  [0.86, 'M¼½¾МФшщыю'],
+  [0.95, '%WmæЂЋЖЪфњ'],
+  [1.01, 'ÆШЫљ—…'],
+  [1.15, '@ЉЊЩЮ№'],
+]
+const OTHER_CHARACTER_WIDTH = 1.4
+const widthOfCharacter = new Map(
+  CHARACTER_WIDTHS.flatMap(([width, characters]) =>
+    [...characters].map((character) => [character, width] as const),
+  ),
+)
+
 /**
  * An upper estimate for common sans-serif fonts, so that every renderer gets the same layout. Bold
  * text allows for capitals.
  */
 export function textWidth(text: string, size: number, bold = false): number {
-  return text.length * size * (bold ? 0.76 : 0.6)
+  let widest = 0
+  for (const character of text) {
+    widest += widthOfCharacter.get(character) ?? OTHER_CHARACTER_WIDTH
+  }
+  return size * Math.max(widest, text.length * (bold ? 0.76 : 0.6))
+}
+
+/** The longest start of the text that fits. */
+function startThatFits(text: string, width: number, size: number, bold: boolean): string {
+  let start = ''
+  for (const character of text) {
+    if (textWidth(start + character, size, bold) > width) break
+    start += character
+  }
+  return start
+}
+
+/** The text itself if it fits, or else as much of it as fits with an ellipsis. */
+export function shortenText(text: string, width: number, size: number, bold = false): string {
+  if (textWidth(text, size, bold) <= width) return text
+  return `${startThatFits(text, width - textWidth('…', size, bold), size, bold).trimEnd()}…`
 }
 
 export function textBox({ x, y, text, size, anchor, vertical, bold }: TextShape): Box {
@@ -170,10 +211,17 @@ export function moveShapes<S extends Shape>(shapes: S[], dx: number, dy: number)
   return shapes.map((shape) => move(shape) as S)
 }
 
-/** Splits text into lines of at most the given width. */
+/** Splits text into lines of at most the given width. A word that is longer is broken. */
 export function wrapText(text: string, width: number, size: number, bold = false): string[] {
   const lines: string[] = []
-  for (const word of text.split(' ')) {
+  const queue = text.split(' ').reverse()
+  while (queue.length) {
+    let word = queue.pop()!
+    if (textWidth(word, size, bold) > width) {
+      const start = startThatFits(word, width, size, bold) || [...word][0]!
+      if (start !== word) queue.push(word.slice(start.length))
+      word = start
+    }
     const longer = lines.length ? `${lines.at(-1)} ${word}` : word
     if (lines.length && textWidth(longer, size, bold) <= width) lines[lines.length - 1] = longer
     else lines.push(word)
