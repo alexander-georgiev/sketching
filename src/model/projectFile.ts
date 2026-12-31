@@ -1,3 +1,4 @@
+import { DEFAULT_HARDWARE_VALUES, HARDWARE_VALUE_IDS, HARDWARE_VALUES } from './hardware'
 import {
   DEFAULT_SETTINGS,
   DEFAULT_WALL,
@@ -112,7 +113,28 @@ function normalizeSettings(raw: unknown): Settings {
       throw new ProjectDataError(`${what} is damaged.`)
     }
   }
-  return data as unknown as Settings
+  const hardwareValues = normalizeHardwareValues(data.hardwareValues)
+  return { ...data, hardwareValues } as unknown as Settings
+}
+
+function normalizeHardwareValues(raw: unknown): Settings['hardwareValues'] {
+  const values: Data = {
+    ...DEFAULT_HARDWARE_VALUES,
+    ...readObject(raw, 'The list of hardware values'),
+  }
+  for (const id of HARDWARE_VALUE_IDS) {
+    const what = `The hardware value “${id}”`
+    const saved = readObject(values[id], what)
+    const data: Data = { ...DEFAULT_HARDWARE_VALUES[id], ...saved }
+    if (typeof data.confirmed !== 'boolean') throw new ProjectDataError(`${what} is damaged.`)
+    values[id] = {
+      ...data,
+      value: readNumber(data.value, HARDWARE_VALUES[id].range, what),
+      // A confirmation without its value says nothing about the default.
+      confirmed: data.confirmed && 'value' in saved,
+    }
+  }
+  return values as Settings['hardwareValues']
 }
 
 function normalizeCabinet(raw: unknown, index: number): Cabinet {

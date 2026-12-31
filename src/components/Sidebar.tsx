@@ -5,6 +5,7 @@ import type { Cabinet, Obstacle, Settings, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
 import { DimensionField, NameField } from './Field'
+import { HardwareValues } from './HardwareValues'
 
 export function Sidebar() {
   const project = useProjectStore((s) => s.project)
@@ -101,6 +102,8 @@ export function Sidebar() {
           </Editor>
         )}
       </section>
+
+      <HardwareValues />
     </aside>
   )
 }

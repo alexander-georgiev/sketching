@@ -2,11 +2,20 @@ import { create } from 'zustand'
 import { findFreeX } from './model/layout'
 import { newProject } from './model/projectFile'
 import { DEFAULT_OBSTACLE, TEMPLATES } from './model/templates'
-import type { Cabinet, Obstacle, Project, TemplateId, Wall } from './model/types'
+import type {
+  Cabinet,
+  HardwareValue,
+  HardwareValueId,
+  Obstacle,
+  Project,
+  TemplateId,
+  Wall,
+} from './model/types'
 import { persistProjects, withoutCurrent, type PersistedState } from './persistProjects'
 
 interface ProjectStore extends PersistedState {
   updateWall: (change: Partial<Wall>) => void
+  updateHardwareValue: (id: HardwareValueId, value: HardwareValue) => void
   /** Returns the new cabinet's id. */
   addCabinet: (template: TemplateId) => string
   updateCabinet: (
@@ -56,6 +65,12 @@ export const useProjectStore = create<ProjectStore>()(
       project: newProject('Project 1'),
       updateWall: (change) =>
         set(({ project }) => ({ project: { ...project, wall: { ...project.wall, ...change } } })),
+      updateHardwareValue: (id, value) =>
+        set(({ project }) => {
+          const { settings } = project
+          const hardwareValues = { ...settings.hardwareValues, [id]: value }
+          return { project: { ...project, settings: { ...settings, hardwareValues } } }
+        }),
       addCabinet: (template) => {
         const id = crypto.randomUUID()
         set(({ project }) => ({

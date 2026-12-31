@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bodyOrigin, generatePanels, panelExtent } from './panels'
+import { panelExtent } from './geometry'
+import { bodyOrigin, generatePanels } from './panels'
 import { DEFAULT_SETTINGS, TEMPLATES } from './templates'
 import type { Cabinet } from './types'
 

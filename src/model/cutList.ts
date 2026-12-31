@@ -1,11 +1,12 @@
-import type { Axis, Material, Panel, PanelEdge, Settings } from './types'
+import { surfaceAxis } from './geometry'
+import type { Axis, Material, Panel, Settings } from './types'
 
 export interface PanelSize {
   length: number
   width: number
 }
 
-/** Identical panels, which are cut and banded the same way. */
+/** Panels that are cut and banded the same way. */
 export interface PanelGroup {
   name: string
   material: Material
@@ -13,6 +14,8 @@ export interface PanelGroup {
   finished: PanelSize
   cut: PanelSize
   quantity: number
+  /** Their drilling can differ, as with the left and right sides. */
+  panels: Panel[]
   /** Number of banded edges running along the length. */
   bandedLong: number
   /** Number of banded edges running along the width. */
@@ -21,21 +24,12 @@ export interface PanelGroup {
 
 const MATERIAL_NAMES: Record<Material, string> = { 'main-board': 'White', 'back-board': 'Back' }
 
-const EDGE_AXIS: Record<PanelEdge, Axis> = {
-  left: 'x',
-  right: 'x',
-  bottom: 'y',
-  top: 'y',
-  rear: 'z',
-  front: 'z',
-}
-
 export function materialLabel({ material, thickness }: Pick<Panel, 'material' | 'thickness'>) {
   return `${MATERIAL_NAMES[material]} ${thickness}`
 }
 
 export function countBandedEdges(panel: Panel): { long: number; short: number } {
-  const facing = (axis: Axis) => panel.bandedEdges.filter((edge) => EDGE_AXIS[edge] === axis).length
+  const facing = (axis: Axis) => panel.bandedEdges.filter((edge) => surfaceAxis(edge) === axis).length
   // An edge that faces along the width runs along the length.
   return { long: facing(panel.widthAxis), short: facing(panel.lengthAxis) }
 }
@@ -60,6 +54,7 @@ export function groupPanels(panels: Panel[], settings: Settings): PanelGroup[] {
     const group = groups.get(key)
     if (group) {
       group.quantity += 1
+      group.panels.push(panel)
     } else {
       groups.set(key, {
         name,
@@ -68,6 +63,7 @@ export function groupPanels(panels: Panel[], settings: Settings): PanelGroup[] {
         finished: { length, width },
         cut: cutSize(panel, settings),
         quantity: 1,
+        panels: [panel],
         bandedLong: long,
         bandedShort: short,
       })

@@ -9,12 +9,27 @@ export interface Wall {
   height: number
 }
 
+/** A hardware measurement that is unconfirmed until checked against the actual item. */
+export type HardwareValueId =
+  | 'plateHeight'
+  | 'plateSetback'
+  | 'plateHoleSpacing'
+  | 'hingeCupDepth'
+  | 'runnerClearance'
+  | 'boltHoleDepth'
+
+export interface HardwareValue {
+  value: number
+  confirmed: boolean
+}
+
 export interface Settings {
   boardThickness: number
   thinBackThickness: number
   bandingThickness: number
   doorGap: number
   legHeight: number
+  hardwareValues: Record<HardwareValueId, HardwareValue>
 }
 
 export type TemplateId = 'base-two-doors'
@@ -61,10 +76,42 @@ export type Material = 'main-board' | 'back-board'
 /** An edge of a panel, named by the side of the cabinet it faces. */
 export type PanelEdge = 'left' | 'right' | 'bottom' | 'top' | 'rear' | 'front'
 
+/** A face or an edge of a panel, named by the side of the cabinet it faces. */
+export type PanelSurface = PanelEdge
+
+/**
+ * A point on a panel, as distances from its finished left, bottom and front surfaces, whichever of
+ * them each direction has. A side's `width`, for example, is measured from its front edge.
+ */
+export interface PanelPoint {
+  length: number
+  width: number
+  thickness: number
+}
+
+export type HolePurpose = 'cam' | 'bolt' | 'dowel' | 'shelf-pin'
+
+/** A round hole drilled square into a face or an edge. */
+export interface Hole {
+  purpose: HolePurpose
+  /** The surface the drill enters. */
+  surface: PanelSurface
+  /** The centre of the hole on that surface. */
+  position: PanelPoint
+  diameter: number
+  /** Equal to the panel's thickness for a hole straight through its faces. */
+  depth: number
+  /** The hardware values that the hole's position or size comes from. */
+  dependsOn: readonly HardwareValueId[]
+}
+
 export interface Panel {
   id: string
   kind: PanelKind
+  /** Shared by identical panels, which the cut list groups. */
   name: string
+  /** Tells the cabinet's panels apart, as in "Side (left)". */
+  fullName: string
   /** Finished size. */
   length: number
   width: number
@@ -75,4 +122,5 @@ export interface Panel {
   widthAxis: Axis
   /** The panel's left, lower, rear corner, from the same corner of the cabinet body. */
   position: Vec3
+  holes: readonly Hole[]
 }

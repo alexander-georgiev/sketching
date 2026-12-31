@@ -52,6 +52,28 @@ describe('project file', () => {
     })
   })
 
+  const hardwareFrom = (hardwareValues: unknown) =>
+    parseProject(fileWith({ ...content, settings: { hardwareValues } })).settings.hardwareValues
+
+  it('keeps confirmed values, and opens projects saved before there were any', () => {
+    const boltHoleDepth = { value: 12.5, confirmed: true }
+    const { hardwareValues: _, ...earlierSettings } = DEFAULT_SETTINGS
+    expect(parseProject(fileWith({ ...content, settings: earlierSettings })).settings).toEqual(
+      DEFAULT_SETTINGS,
+    )
+    expect(hardwareFrom({ boltHoleDepth })).toEqual({
+      ...DEFAULT_SETTINGS.hardwareValues,
+      boltHoleDepth,
+    })
+  })
+
+  it('does not take a confirmation without its value as confirming the default', () => {
+    expect(hardwareFrom({ boltHoleDepth: { confirmed: true } }).boltHoleDepth).toEqual({
+      value: 11,
+      confirmed: false,
+    })
+  })
+
   const withCabinet = (change: object) => fileWith({ ...content, cabinets: [{ ...cabinet, ...change }] })
 
   it.each([
@@ -69,6 +91,10 @@ describe('project file', () => {
     ['an absurd cabinet', withCabinet({ height: -720 }), /height of cabinet 1/],
     ['an absurd wall', fileWith({ ...content, wall: { width: 1e9, height: 2600 } }), /wall width/],
     ['an absurd setting', fileWith({ ...content, settings: { boardThickness: 900 } }), /boardThickness/],
+    ['hardware values that are not a list', fileWith({ ...content, settings: { hardwareValues: null } }), /hardware values/],
+    ['a damaged hardware value', fileWith({ ...content, settings: { hardwareValues: { boltHoleDepth: 11 } } }), /boltHoleDepth/],
+    ['an absurd hardware value', fileWith({ ...content, settings: { hardwareValues: { boltHoleDepth: { value: 18 } } } }), /boltHoleDepth” must be a number from 5 to 16/],
+    ['a confirmation that is not true or false', fileWith({ ...content, settings: { hardwareValues: { boltHoleDepth: { value: 11, confirmed: 'no' } } } }), /boltHoleDepth/],
     ['an unknown template', withCabinet({ template: 'constructor' }), /“constructor”, does not exist/],
     ['a damaged obstacle', fileWith({ ...content, obstacles: [{ ...content.obstacles[0], width: null }] }), /width of obstacle 1/],
     ['duplicate cabinet ids', fileWith({ ...content, cabinets: [cabinet, cabinet] }), /same id, “c1”/],

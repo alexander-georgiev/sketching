@@ -81,19 +81,27 @@ function DraftField<T extends string | number>({
   )
 }
 
-export function DimensionField({ range, ...field }: FieldProps<number> & { range: Range }) {
+interface DimensionFieldProps extends FieldProps<number> {
+  range: Range
+  /** Accepts tenths of a millimetre, with a point or a comma. */
+  decimals?: boolean
+}
+
+export function DimensionField({ range, decimals = false, ...field }: DimensionFieldProps) {
   const { min, max } = range
   return (
     <DraftField
       {...field}
       unit="mm"
-      hint={`Enter a whole number from ${min} to ${max}.`}
+      hint={`Enter a ${decimals ? 'number' : 'whole number'} from ${min} to ${max}${decimals ? ', with at most one decimal' : ''}.`}
       parse={(text) => {
         // Number('') is 0, which is a valid position.
-        const number = text.trim() ? Number(text) : NaN
-        return Number.isInteger(number) && number >= min && number <= max ? number : undefined
+        const plain = decimals ? text.replace(',', '.') : text
+        const number = plain.trim() ? Number(plain) : NaN
+        const isAllowed = decimals ? number === Math.round(number * 10) / 10 : Number.isInteger(number)
+        return isAllowed && number >= min && number <= max ? number : undefined
       }}
-      inputProps={{ inputMode: 'numeric', autoComplete: 'off' }}
+      inputProps={{ inputMode: decimals ? 'decimal' : 'numeric', autoComplete: 'off' }}
     />
   )
 }

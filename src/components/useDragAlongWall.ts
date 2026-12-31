@@ -14,16 +14,20 @@ const SNAP_DISTANCE_PX = 12
 /**
  * Returns a pointer-down handler that selects the cabinet and lets it be dragged along the wall.
  * It listens on the window, because the pointer can leave the cabinet or the canvas while dragging.
+ *
+ * `isSecondClick` tells, in a click handler, whether the cabinet was already selected and not moved.
  */
 export function useDragAlongWall(cabinet: Cabinet) {
   const get = useThree((state) => state.get)
   const stopDrag = useRef<() => void>(undefined)
+  const secondClick = useRef(false)
 
   useEffect(() => () => stopDrag.current?.(), [])
 
-  return (event: ThreeEvent<PointerEvent>) => {
+  const startDrag = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation()
     if (event.button !== 0 || stopDrag.current) return
+    secondClick.current = useSelectionStore.getState().selectedId === cabinet.id
     useSelectionStore.getState().select(cabinet.id)
 
     const { camera, gl, viewport } = get()
@@ -49,6 +53,7 @@ export function useDragAlongWall(cabinet: Cabinet) {
       if (move.buttons === 0) return stop()
       if (Math.hypot(move.clientX - clientX, move.clientY - clientY) >= DRAG_THRESHOLD_PX) {
         moved = true
+        secondClick.current = false
       }
       if (!moved) return
 
@@ -84,4 +89,6 @@ export function useDragAlongWall(cabinet: Cabinet) {
     window.addEventListener('pointercancel', onEnd)
     stopDrag.current = stop
   }
+
+  return { startDrag, isSecondClick: () => secondClick.current }
 }

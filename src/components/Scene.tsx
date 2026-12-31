@@ -2,6 +2,7 @@ import { Line, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useMemo, useState } from 'react'
 import { BoxGeometry, EdgesGeometry, PlaneGeometry } from 'three'
+import { panelExtent } from '../model/geometry'
 import {
   cabinetArea,
   findOverlaps,
@@ -10,7 +11,7 @@ import {
   type Overlap,
   type WallArea,
 } from '../model/layout'
-import { bodyOrigin, generatePanels, panelExtent } from '../model/panels'
+import { bodyOrigin, generatePanels } from '../model/panels'
 import type { Cabinet, Obstacle, Settings, Vec3, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
@@ -209,7 +210,8 @@ interface CabinetModelProps {
 }
 
 function CabinetModel({ cabinet, settings, showDoors, selected, severity }: CabinetModelProps) {
-  const startDrag = useDragAlongWall(cabinet)
+  const { startDrag, isSecondClick } = useDragAlongWall(cabinet)
+  const selectPanel = useSelectionStore((s) => s.selectPanel)
   const area = cabinetArea(cabinet, settings)
   const legs = legHeight(cabinet, settings)
   const highlight = severity && (severity === 'error' ? ERROR : WARNING)
@@ -232,6 +234,10 @@ function CabinetModel({ cabinet, settings, showDoors, selected, severity }: Cabi
             position={panel.position}
             extent={panelExtent(panel)}
             color={highlight?.board ?? '#ffffff'}
+            // The first click selects the cabinet, and one more shows a panel's drawing.
+            onClick={() => {
+              if (isSecondClick()) selectPanel({ cabinetId: cabinet.id, panelId: panel.id })
+            }}
           />
         ))}
         {legs > 0 &&
@@ -258,9 +264,17 @@ function CabinetModel({ cabinet, settings, showDoors, selected, severity }: Cabi
   )
 }
 
-function Board({ position, extent, color }: { position: Vec3; extent: Vec3; color: string }) {
+interface BoardProps {
+  position: Vec3
+  extent: Vec3
+  color: string
+  onClick: () => void
+}
+
+function Board({ position, extent, color, onClick }: BoardProps) {
   return (
     <group
+      onClick={onClick}
       position={[
         position.x + extent.x / 2,
         position.y + extent.y / 2,

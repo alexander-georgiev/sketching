@@ -3,6 +3,7 @@ import { downloadFile } from '../download'
 import { cutListCsv } from '../model/csv'
 import { groupPanels, materialLabel, type PanelGroup, type PanelSize } from '../model/cutList'
 import { generatePanels } from '../model/panels'
+import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
 
 const COLUMNS = ['Panel', 'Material', 'Finished size', 'Cut size', 'Quantity', 'Banded edges']
@@ -11,6 +12,7 @@ const FOCUS_RING = 'outline-offset-2 focus-visible:outline-2 focus-visible:outli
 
 export function PanelList() {
   const project = useProjectStore((s) => s.project)
+  const selectPanel = useSelectionStore((s) => s.selectPanel)
   const [open, setOpen] = useState(false)
   const id = useId()
 
@@ -55,7 +57,8 @@ export function PanelList() {
         {open && (
           <table className="w-full text-left text-sm whitespace-nowrap tabular-nums">
             <caption className="px-4 py-2 text-left text-stone-600">
-              Sizes are length × width in mm. Cut size is before edge banding.
+              Sizes are length × width in mm. Cut size is before edge banding. To see a panel's drawing,
+              select it here or click it in the selected cabinet in 3D.
             </caption>
             <thead className="sticky top-0 bg-stone-50">
               <tr>
@@ -76,8 +79,19 @@ export function PanelList() {
                 {groupPanels(generatePanels(cabinet, project.settings), project.settings).map(
                   (group, index) => (
                     <tr key={index} className="border-t border-stone-200">
-                      <th scope="row" className="px-4 py-1.5 font-normal">
-                        {group.name}
+                      <th scope="row" className="space-x-3 px-4 py-1.5 font-normal">
+                        {group.panels.map((panel) => (
+                          <button
+                            key={panel.id}
+                            type="button"
+                            onClick={() =>
+                              selectPanel({ cabinetId: cabinet.id, panelId: panel.id })
+                            }
+                            className={`rounded text-sky-800 underline hover:text-sky-950 ${FOCUS_RING}`}
+                          >
+                            {panel.fullName}
+                          </button>
+                        ))}
                       </th>
                       <td className="px-4 py-1.5">{materialLabel(group)}</td>
                       <td className="px-4 py-1.5">{formatSize(group.finished)}</td>

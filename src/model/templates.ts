@@ -1,3 +1,4 @@
+import { DEFAULT_HARDWARE_VALUES } from './hardware'
 import type { Cabinet, Obstacle, Settings, TemplateId, Wall } from './types'
 
 export interface Range {
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bandingThickness: 0.8,
   doorGap: 3,
   legHeight: 100,
+  hardwareValues: DEFAULT_HARDWARE_VALUES,
 }
 
 export const DEFAULT_WALL: Wall = { width: 4000, height: 2600 }

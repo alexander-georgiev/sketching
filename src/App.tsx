@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PanelDrawing } from './components/PanelDrawing'
 import { PanelList } from './components/PanelList'
 import { ProjectMenu } from './components/ProjectMenu'
 import { Scene } from './components/Scene'
@@ -40,6 +41,7 @@ function Planner() {
         </main>
         {hasCabinets && <PanelList />}
       </div>
+      <PanelDrawing />
     </div>
   )
 }
