@@ -79,7 +79,7 @@ export function PanelList() {
                 {groupPanels(generatePanels(cabinet, project.settings), project.settings).map(
                   (group, index) => (
                     <tr key={index} className="border-t border-stone-200">
-                      <th scope="row" className="space-x-3 px-4 py-1.5 font-normal">
+                      <th scope="row" className="min-w-60 px-4 py-1.5 font-normal whitespace-normal">
                         {group.panels.map((panel) => (
                           <button
                             key={panel.id}
@@ -87,7 +87,7 @@ export function PanelList() {
                             onClick={() =>
                               selectPanel({ cabinetId: cabinet.id, panelId: panel.id })
                             }
-                            className={`rounded text-sky-800 underline hover:text-sky-950 ${FOCUS_RING}`}
+                            className={`mr-3 rounded whitespace-nowrap text-sky-800 underline hover:text-sky-950 ${FOCUS_RING}`}
                           >
                             {panel.fullName}
                           </button>

@@ -41,12 +41,16 @@ const unitBox = new BoxGeometry()
 const unitBoxEdges = new EdgesGeometry(unitBox)
 const unitSquareEdges = new EdgesGeometry(new PlaneGeometry())
 
-interface DoorView {
-  showDoors: boolean
-  openDoors: boolean
+interface FrontView {
+  /** Fronts are doors and drawer fronts. */
+  showFronts: boolean
+  /** Opens doors and drawers. */
+  open: boolean
 }
 
-export function Scene({ showDoors, openDoors }: DoorView) {
+const isFront = ({ kind }: Panel) => kind === 'door' || kind === 'drawer-front'
+
+export function Scene({ showFronts, open }: FrontView) {
   const project = useProjectStore((s) => s.project)
   const selectedId = useSelectionStore((s) => s.selectedId)
   const select = useSelectionStore((s) => s.select)
@@ -88,8 +92,8 @@ export function Scene({ showDoors, openDoors }: DoorView) {
           key={cabinet.id}
           cabinet={cabinet}
           settings={settings}
-          showDoors={showDoors}
-          openDoors={openDoors}
+          showFronts={showFronts}
+          open={open}
           selected={cabinet.id === selectedId}
           severity={worstSeverity(cabinet, overlaps)}
         />
@@ -210,7 +214,7 @@ function ObstacleModel({
   )
 }
 
-interface CabinetModelProps extends DoorView {
+interface CabinetModelProps extends FrontView {
   cabinet: Cabinet
   settings: Settings
   selected: boolean
@@ -220,8 +224,8 @@ interface CabinetModelProps extends DoorView {
 function CabinetModel({
   cabinet,
   settings,
-  showDoors,
-  openDoors,
+  showFronts,
+  open,
   selected,
   severity,
 }: CabinetModelProps) {
@@ -231,7 +235,7 @@ function CabinetModel({
   const legs = legHeight(cabinet, settings)
   const highlight = severity && (severity === 'error' ? ERROR : WARNING)
   const origin = bodyOrigin(cabinet, settings)
-  const panels = generatePanels(cabinet, settings).filter((p) => showDoors || p.kind !== 'door')
+  const panels = generatePanels(cabinet, settings).filter((p) => showFronts || !isFront(p))
 
   const front = origin.z + cabinet.depth + settings.boardThickness
 
@@ -247,7 +251,7 @@ function CabinetModel({
           <PanelModel
             key={panel.id}
             panel={panel}
-            open={openDoors}
+            open={open}
             color={highlight?.board ?? '#ffffff'}
             // The first click selects the cabinet, and one more shows a panel's drawing.
             onClick={() => {
@@ -286,11 +290,12 @@ interface PanelModelProps {
   onClick: () => void
 }
 
-/** A panel with its handle. An open door is turned about its hinge line. */
+/** A panel with its handle. An open door is turned about its hinge line, and an open drawer slides out. */
 function PanelModel({ panel, open, color, onClick }: PanelModelProps) {
   const swing = open && panel.hingeSide ? doorSwing(panel) : { x: 0, z: 0, angle: 0 }
+  const slide = (open && panel.slideOut) || 0
   return (
-    <group onClick={onClick} position={[swing.x, 0, swing.z]} rotation={[0, swing.angle, 0]}>
+    <group onClick={onClick} position={[swing.x, 0, swing.z + slide]} rotation={[0, swing.angle, 0]}>
       <group position={[-swing.x, 0, -swing.z]}>
         <Board position={panel.position} extent={panelExtent(panel)} color={color} />
         <Handle panel={panel} />

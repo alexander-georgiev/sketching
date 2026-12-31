@@ -247,7 +247,7 @@ function CabinetFields({
         onChange={(height) => updateCabinet(cabinet.id, { height })}
       />
       <DimensionField
-        label="Depth, without doors"
+        label="Depth, without fronts"
         value={cabinet.depth}
         range={limits.depth}
         onChange={(depth) => updateCabinet(cabinet.id, { depth })}

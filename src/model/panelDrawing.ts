@@ -73,6 +73,10 @@ const PURPOSES: Record<HolePurpose, string> = {
   'cup-screw': 'Hinge cup screw',
   'plate-screw': 'Mounting plate screw',
   handle: 'Handle',
+  'handle-clearance': 'Clearance for a handle screw head',
+  'runner-screw': 'Runner screw',
+  'front-screw': 'Screw from the drawer box',
+  'front-screw-clearance': 'Clearance for a drawer front screw',
 }
 
 const FACE_NAMES: Record<PanelSurface, string> = {
@@ -86,8 +90,8 @@ const FACE_NAMES: Record<PanelSurface, string> = {
 
 export function surfaceName(panel: Panel, surface: PanelSurface): string {
   if (isFace(panel, surface)) {
-    if (panel.kind !== 'side') return FACE_NAMES[surface]
-    const outer = panel.position.x === 0 ? 'left' : 'right'
+    if (panel.kind !== 'side' && !panel.outerFace) return FACE_NAMES[surface]
+    const outer = panel.outerFace ?? (panel.position.x === 0 ? 'left' : 'right')
     return surface === outer ? 'Outer face' : 'Inner face'
   }
   const name = surface[0]!.toUpperCase() + surface.slice(1)
@@ -257,7 +261,11 @@ function placeLetters(holes: { circle: CircleShape; letter: string }[], shapes: 
   return holes.map(({ circle, letter }): TextShape => {
     const inside = centredText(circle.x, circle.y, letter, { anchor: 'middle', bold: true })
     const { left, right, top, bottom } = textBox(inside)
-    if (Math.hypot(right - left, bottom - top) / 2 < circle.radius) return inside
+    const furthestCorner = Math.hypot(
+      Math.max(circle.x - left, right - circle.x),
+      Math.max(circle.y - top, bottom - circle.y),
+    )
+    if (furthestCorner < circle.radius) return inside
 
     const candidates = [0, 0.5, 1, 1.5, 2, 3, 4].flatMap((further) =>
       [
@@ -540,8 +548,13 @@ function edgeView(
     return centredText(upright ? c : a, upright ? a : c, letter, { anchor: 'middle', bold: true })
   })
 
+  // On a short strip the labels can reach past its end.
+  const labelsTop = boundingBox([...dimensions, ...labels]).top
   const title = upright
-    ? text(far / 2, -2.5, surfaceName(panel, surface), { anchor: 'middle', bold: true })
+    ? text(far / 2, Math.min(-2.5, labelsTop - 1), surfaceName(panel, surface), {
+        anchor: 'middle',
+        bold: true,
+      })
     : centredText(
         lengthDatumAt === 'left' ? width + 2 : -2,
         far / 2,
@@ -658,14 +671,20 @@ function header(
   const errors = messages('error')
   if (errors.length) addWarning(`ERROR: ${errors.join(' ')} Do not drill from this drawing.`)
   const warnings = messages('warning')
-  if (warnings.length) addWarning(`WARNING: ${warnings.join(' ')} Solve this before drilling.`)
+  if (warnings.length) {
+    const advice = panel.holes.length ? ' Solve this before drilling.' : ''
+    addWarning(`WARNING: ${warnings.join(' ')}${advice}`)
+  }
   if (unconfirmed.length) {
     const values = unconfirmed.map(
       (id) => `${HARDWARE_VALUES[id].label}, ${formatMm(settings.hardwareValues[id].value)} mm`,
     )
     const them = values.length > 1 ? 'they are' : 'it is'
+    const cutOrDrill = panel.sizeDependsOn?.some((id) => unconfirmed.includes(id))
+      ? 'cut or drill'
+      : 'drill'
     addWarning(
-      `UNCONFIRMED: ${values.join('; ')}. Do not drill until ${them} checked against the real item.`,
+      `UNCONFIRMED: ${values.join('; ')}. Do not ${cutOrDrill} until ${them} checked against the real item.`,
     )
   }
   return shapes

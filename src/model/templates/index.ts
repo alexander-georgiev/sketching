@@ -2,6 +2,7 @@ import { DEFAULT_HARDWARE_VALUES } from '../hardware'
 import type { Obstacle, Settings, TemplateId, Wall } from '../types'
 import { baseOneDoor } from './baseOneDoor'
 import { baseTwoDoors } from './baseTwoDoors'
+import { drawerBase } from './drawerBase'
 import type { Range, Template } from './template'
 
 export type { Range, Template }
@@ -10,6 +11,7 @@ export type { Range, Template }
 export const TEMPLATES: Record<TemplateId, Template> = {
   'base-two-doors': baseTwoDoors,
   'base-one-door': baseOneDoor,
+  'drawer-base': drawerBase,
 }
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES) as TemplateId[]

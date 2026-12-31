@@ -6,11 +6,11 @@ import type { Cabinet, Panel, Settings } from './types'
 export const HANDLE_SPACINGS = [96, 128, 160, 192, 224] as const
 export type HandleSpacing = (typeof HANDLE_SPACINGS)[number]
 
-const HOLE_DIAMETER = 5
+export const HANDLE_HOLE_DIAMETER = 5
 const FROM_OPENING_EDGE = 45
 const FROM_NEAREST_END = 60
 /** What has to be left of the door beyond the farther hole, for the handle's own end. */
-const ROOM_AT_FAR_END = 15
+export const ROOM_AT_FAR_END = 15
 
 /** The end of the door that the handle is near: the top on floor cabinets, the bottom on wall cabinets. */
 export type HandleEnd = 'top' | 'bottom'
@@ -41,7 +41,7 @@ export function drillHandle(
   const openingEdge = oppositeSurface(door.hingeSide!)
   const x = surfaceCoordinate(door, openingEdge) - outwardSign(openingEdge) * FROM_OPENING_EDGE
   // Drilled from the front, where a clean edge matters most.
-  const spec: HoleSpec = { purpose: 'handle', diameter: HOLE_DIAMETER, depth: door.thickness }
+  const spec: HoleSpec = { purpose: 'handle', diameter: HANDLE_HOLE_DIAMETER, depth: door.thickness }
   const holes = [FROM_NEAREST_END, FROM_NEAREST_END + spacing].map((distance) => {
     const y = surfaceCoordinate(door, end) - outwardSign(end) * distance
     return drillHole(door, 'front', { x, y, z: 0 }, spec)

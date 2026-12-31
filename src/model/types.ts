@@ -23,6 +23,15 @@ export type HardwareValueId =
   | 'plateScrewHoleDiameter'
   | 'plateScrewHoleDepth'
   | 'runnerClearance'
+  | 'runnerScrewHoleDiameter'
+  | 'runnerScrewHoleDepth'
+  | 'runner300RearScrew'
+  | 'boxFrontRunnerScrew'
+  | 'boxRearRunnerScrew'
+  | 'frontScrewHoleDiameter'
+  | 'frontScrewHoleDepth'
+  | 'frontScrewClearance'
+  | 'handleScrewClearance'
   | 'boltHoleDepth'
 
 export interface HardwareValue {
@@ -44,6 +53,7 @@ export interface Settings {
 export type TemplateId =
   | 'base-two-doors'
   | 'base-one-door'
+  | 'drawer-base'
 
 export interface Cabinet extends Partial<CabinetOptions> {
   id: string
@@ -80,7 +90,18 @@ export interface Project {
   obstacles: Obstacle[]
 }
 
-export type PanelKind = 'side' | 'bottom' | 'top-rail' | 'thin-back' | 'adjustable-shelf' | 'door'
+export type PanelKind =
+  | 'side'
+  | 'bottom'
+  | 'top-rail'
+  | 'thin-back'
+  | 'adjustable-shelf'
+  | 'door'
+  | 'drawer-front'
+  | 'box-side'
+  | 'box-front'
+  | 'box-back'
+  | 'box-bottom'
 
 export type Material = 'main-board' | 'back-board'
 
@@ -109,6 +130,10 @@ export type HolePurpose =
   | 'cup-screw'
   | 'plate-screw'
   | 'handle'
+  | 'handle-clearance'
+  | 'runner-screw'
+  | 'front-screw'
+  | 'front-screw-clearance'
 
 /** A round hole drilled square into a face or an edge. */
 export interface Hole {
@@ -157,6 +182,12 @@ export interface Panel {
   holes: readonly Hole[]
   /** Only on doors. */
   hingeSide?: HingeSide
+  /** Only on the panels of a drawer: how far they move out when it is open in the 3D view. */
+  slideOut?: number
+  /** Only on the sides of a drawer box: the face towards the cabinet's side. */
+  outerFace?: PanelSurface
+  /** The hardware values that the panel's size comes from. */
+  sizeDependsOn?: readonly HardwareValueId[]
   /** What makes this panel's drawing unusable (errors) or doubtful (warnings). */
   problems: readonly PanelProblem[]
 }

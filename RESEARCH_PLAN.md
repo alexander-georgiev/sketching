@@ -62,7 +62,14 @@ These must be checked against the real items before drilling. Every drawing that
 | Hinge cup drilling depth | 13 | The cup is 12.5 deep; the hole depth is not stated |
 | Hinge cup screw holes | Ø2.5 × 10 deep | Not stated. A small pilot hole for a 3.5 mm chipboard screw |
 | Mounting plate screw holes | Ø2.5 × 10 deep | Not stated. A small pilot hole for a 3.5 mm chipboard screw |
-| Runner clearance, each side | 13 | Not stated by the supplier |
+| Runner clearance, each side | 13 | The supplier's drawing allows 12.5 to 13.5 |
+| Runner screw holes | Ø2.5 × 10 deep | Not stated. A small pilot hole for a 3.5 mm chipboard screw |
+| Rear screw of a 300 runner, from the side's front edge | 295.5 | The supplier's drawing starts at 350. This follows the longer runners |
+| Front runner screw on a drawer box, from its front edge | 40 | Not stated. A guess from the supplier's photos |
+| Rear runner screw on a drawer box, from its rear edge | 100 | Not stated. A guess from the supplier's photos |
+| Drawer front screw holes | Ø2.5 × 10 deep | No screw is chosen yet. A small pilot hole for a 3.5 × 30 chipboard screw |
+| Clearance hole for a drawer front screw | Ø4.5 | No screw is chosen yet |
+| Clearance hole for a handle screw's head | Ø12 | The size of the heads is not stated |
 | Minifix bolt hole in the side panel | Ø5 × 11 deep | The Ø5 thread is stated; the depth is not |
 
 ## 4. Geometry rules
