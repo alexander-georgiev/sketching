@@ -1,0 +1,40 @@
+import type { Cabinet, Settings, TemplateId, Wall } from './types'
+
+export interface Range {
+  min: number
+  max: number
+}
+
+export interface Template {
+  label: string
+  defaults: Pick<Cabinet, 'name' | 'width' | 'height' | 'depth'>
+  limits: Record<'width' | 'height' | 'depth', Range>
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  boardThickness: 18,
+  thinBackThickness: 3,
+  doorGap: 3,
+  legHeight: 100,
+}
+
+export const DEFAULT_WALL: Wall = { width: 4000, height: 2600 }
+
+export const WALL_LIMITS: Record<keyof Wall, Range> = {
+  width: { min: 500, max: 20000 },
+  height: { min: 500, max: 6000 },
+}
+
+export const TEMPLATES: Record<TemplateId, Template> = {
+  'base-two-doors': {
+    label: 'Base, two doors',
+    defaults: { name: 'Base 800', width: 800, height: 720, depth: 560 },
+    limits: {
+      width: { min: 200, max: 2800 },
+      // Above 1200 a cabinet needs a fixed shelf (plan section 4.6), which this template does not have.
+      height: { min: 200, max: 1200 },
+      // Two 100 mm top rails have to fit front to back.
+      depth: { min: 200, max: 1200 },
+    },
+  },
+}
