@@ -17,7 +17,11 @@ import { persistProjects, withoutCurrent, type PersistedState } from './persistP
 
 interface ProjectStore extends PersistedState {
   updateWall: (change: Partial<Wall>) => void
-  updateSettings: (change: Partial<Pick<Settings, 'doorGap' | 'handleSpacing' | 'shelfSpanLimit'>>) => void
+  updateSettings: (
+    change: Partial<
+      Pick<Settings, 'doorGap' | 'handleSpacing' | 'shelfSpanLimit' | 'countertopThickness'>
+    >,
+  ) => void
   updateHardwareValue: (id: HardwareValueId, value: HardwareValue) => void
   /** Returns the new cabinet's id. */
   addCabinet: (template: TemplateId) => string

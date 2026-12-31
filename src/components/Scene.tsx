@@ -5,6 +5,7 @@ import { BoxGeometry, EdgesGeometry, PlaneGeometry } from 'three'
 import { findProblems, worstSeverity } from '../model/checks'
 import { doorSwing } from '../model/doorSwing'
 import { panelExtent, toBodyPoint } from '../model/geometry'
+import { LEG_RADIUS, legPositions } from '../model/legs'
 import {
   cabinetArea,
   legHeight,
@@ -19,8 +20,6 @@ import { Sink } from './Sink'
 import { useDragAlongWall } from './useDragAlongWall'
 
 const FLOOR_DEPTH = 1800
-const LEG_RADIUS = 20
-const LEG_INSET = 60
 
 const HANDLE = { thickness: 10, standoff: 25, color: '#57534e' }
 
@@ -256,19 +255,16 @@ const CabinetModel = memo(function CabinetModel({
           />
         ))}
         {cabinet.template === 'sink-base' && <Sink cabinet={cabinet} />}
-        {legs > 0 &&
-          [LEG_INSET, cabinet.width - LEG_INSET].flatMap((x) =>
-            [LEG_INSET, cabinet.depth - LEG_INSET].map((z) => (
-              <mesh
-                key={`${x}-${z}`}
-                position={[x, -legs / 2, z]}
-                scale={[LEG_RADIUS, legs, LEG_RADIUS]}
-              >
-                <cylinderGeometry args={[1, 1, 1, 24]} />
-                <meshStandardMaterial color="#44403c" />
-              </mesh>
-            )),
-          )}
+        {legPositions(cabinet, settings).map(({ x, z }) => (
+          <mesh
+            key={`${x}-${z}`}
+            position={[x, -legs / 2, z]}
+            scale={[LEG_RADIUS, legs, LEG_RADIUS]}
+          >
+            <cylinderGeometry args={[1, 1, 1, 24]} />
+            <meshStandardMaterial color="#44403c" />
+          </mesh>
+        ))}
       </group>
       {highlight && (
         <Outline area={area} z={front} color={highlight.outline} dashed={severity === 'warning'} />

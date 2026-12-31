@@ -6,6 +6,7 @@ import type { Template } from './template'
 export const baseOneDoor: Template = {
   label: 'Base, one door',
   onLegs: true,
+  isBaseCabinet: true,
   defaults: { name: 'Base 500', heightAboveFloor: 0, width: 500, height: 720, depth: 560 },
   limits: {
     width: { min: 200, max: 1200 },

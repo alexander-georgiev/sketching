@@ -6,6 +6,7 @@ import { groupPanels, materialLabel, type PanelGroup, type PanelSize } from '../
 import { generatePanels } from '../model/panels'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
+import { PdfButton } from './PdfButton'
 
 const COLUMNS = ['Panel', 'Material', 'Finished size', 'Cut size', 'Quantity', 'Banded edges']
 
@@ -54,6 +55,7 @@ export function PanelList() {
           >
             Download CSV
           </button>
+          <PdfButton blockedReason={blockedReason} reasonId={`${id}-export`} />
         </div>
         {/* Always there, and short enough for one line, so that errors do not resize the 3D view. */}
         <p

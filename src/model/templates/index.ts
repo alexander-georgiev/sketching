@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bandingThickness: 0.8,
   doorGap: 3,
   legHeight: 100,
+  countertopThickness: 38,
   handleSpacing: 128,
   shelfSpanLimit: 800,
   hardwareValues: DEFAULT_HARDWARE_VALUES,

@@ -4,6 +4,7 @@ import {
   boxesOverlap,
   moveShapes,
   primitives,
+  shortenText,
   spreadLabels,
   textBox,
   textWidth,
@@ -42,12 +43,12 @@ import type {
 } from './types'
 
 /** A4 landscape. */
-const SHEET = { width: 297, height: 210 }
-const MARGIN = 10
+export const SHEET = { width: 297, height: 210 }
+export const MARGIN = 10
 
-const TEXT_SIZE = 3.2
-const TITLE_SIZE = 5
-const LINE_HEIGHT = 4.6
+export const TEXT_SIZE = 3.2
+export const TITLE_SIZE = 5
+export const LINE_HEIGHT = 4.6
 /** Smallest distance between the centres of neighbouring labels. */
 const LABEL_PITCH = 3.8
 /** How far the 0 of a row of labels may be moved past the corner, where it would meet the other row. */
@@ -56,16 +57,16 @@ const VIEW_GAP = 5
 const LEGEND_COLUMNS = 4
 
 /** The largest of these at which everything fits is used. */
-const SCALES = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 10, 12.5, 15, 20, 25, 30, 40]
+export const SCALES = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 10, 12.5, 15, 20, 25, 30, 40]
 
-const INK = '#1c1917'
+export const INK = '#1c1917'
 const PALE = '#a8a29e'
-const WARNING = '#b91c1c'
-const WHITE = '#ffffff'
+export const WARNING = '#b91c1c'
+export const WHITE = '#ffffff'
 
-const THIN = 0.15
-const OUTLINE = 0.3
-const DATUM = 0.9
+export const THIN = 0.15
+export const OUTLINE = 0.3
+export const DATUM = 0.9
 
 export const PURPOSES: Record<HolePurpose, string> = {
   cam: 'Minifix cam',
@@ -121,12 +122,12 @@ function groupHoles(panel: Panel): HoleGroup[] {
 }
 
 /** A to Z, then A2 to Z2 and so on. */
-function letterFor(index: number): string {
+export function letterFor(index: number): string {
   const round = Math.floor(index / 26)
   return String.fromCharCode(65 + (index % 26)) + (round ? round + 1 : '')
 }
 
-const line = (
+export const line = (
   x1: number,
   y1: number,
   x2: number,
@@ -135,7 +136,7 @@ const line = (
   color = INK,
 ): LineShape => ({ type: 'line', x1, y1, x2, y2, strokeWidth, color })
 
-const rect = (
+export const rect = (
   x: number,
   y: number,
   width: number,
@@ -143,7 +144,7 @@ const rect = (
   { color = INK, fill = WHITE } = {},
 ): RectShape => ({ type: 'rect', x, y, width, height, strokeWidth: OUTLINE, color, fill })
 
-const text = (x: number, y: number, content: string, style: Partial<TextShape> = {}): TextShape => ({
+export const text = (x: number, y: number, content: string, style: Partial<TextShape> = {}): TextShape => ({
   type: 'text',
   x,
   y,
@@ -157,7 +158,7 @@ const text = (x: number, y: number, content: string, style: Partial<TextShape> =
 })
 
 /** Text whose letters are centred on the point, across its reading direction. */
-function centredText(x: number, y: number, content: string, style: Partial<TextShape> = {}) {
+export function centredText(x: number, y: number, content: string, style: Partial<TextShape> = {}) {
   const shift = (style.size ?? TEXT_SIZE) * 0.35
   return style.vertical
     ? text(x + shift, y, content, style)
@@ -368,7 +369,7 @@ function project(panel: Panel, face: PanelSurface, scale: number): Projection {
   }
 }
 
-function overallDimension(
+export function overallDimension(
   value: number,
   size: number,
   along: 'x' | 'y',
@@ -618,7 +619,7 @@ function viewBlocks(panel: Panel, scale: number, letters: Map<Hole, string>): Sh
 }
 
 /** Puts blocks in a row or a column, centred in the area. Returns undefined if they do not fit. */
-function arrange(blocks: Shape[][], area: Box, direction: 'row' | 'column'): Shape[] | undefined {
+export function arrange(blocks: Shape[][], area: Box, direction: 'row' | 'column'): Shape[] | undefined {
   const placed: Shape[] = []
   let next = 0
   for (const block of blocks) {
@@ -642,6 +643,35 @@ function arrange(blocks: Shape[][], area: Box, direction: 'row' | 'column'): Sha
   )
 }
 
+/** A framed warning across the sheet, and where the next text after it goes. */
+export function warningBox(warning: string, top: number): { shapes: Shape[]; next: number } {
+  const width = SHEET.width - 2 * MARGIN
+  const lines = wrapText(warning, width - 4, TEXT_SIZE, true)
+  return {
+    shapes: [
+      rect(MARGIN, top, width, lines.length * LINE_HEIGHT + 2, { color: WARNING }),
+      ...lines.map((content, index) =>
+        text(MARGIN + 2, top + 4.2 + index * LINE_HEIGHT, content, { bold: true, color: WARNING }),
+      ),
+    ],
+    next: top + lines.length * LINE_HEIGHT + 5,
+  }
+}
+
+export function unconfirmedWarning(
+  unconfirmed: HardwareValueId[],
+  panels: Panel[],
+  settings: Settings,
+): string {
+  const values = unconfirmed.map(
+    (id) => `${HARDWARE_VALUES[id].label}, ${formatMm(settings.hardwareValues[id].value)} mm`,
+  )
+  const them = values.length > 1 ? 'they are' : 'it is'
+  const affectsSize = panels.some((p) => p.sizeDependsOn?.some((id) => unconfirmed.includes(id)))
+  const cutOrDrill = affectsSize ? 'cut or drill' : 'drill'
+  return `UNCONFIRMED: ${values.join('; ')}. Do not ${cutOrDrill} until ${them} checked against the real item.`
+}
+
 function header(
   cabinetName: string,
   panel: Panel,
@@ -651,9 +681,8 @@ function header(
 ): Shape[] {
   const width = SHEET.width - 2 * MARGIN
   const titleEnd = `: ${panel.fullName}`
-  const longest = Math.floor(width / textWidth('m', TITLE_SIZE, true)) - titleEnd.length
-  const name =
-    cabinetName.length > longest ? `${cabinetName.slice(0, longest - 1)}…` : cabinetName
+  const nameWidth = width - textWidth(titleEnd, TITLE_SIZE, true)
+  const name = shortenText(cabinetName, nameWidth, TITLE_SIZE, true)
   const cut = cutSize(panel, settings)
   const banded = panel.bandedEdges.map((edge) => surfaceName(panel, edge).toLowerCase())
   const facts = [
@@ -674,15 +703,9 @@ function header(
   }
 
   const addWarning = (warning: string) => {
-    const lines = wrapText(warning, width - 4, TEXT_SIZE, true)
-    y -= 1.5
-    shapes.push(
-      rect(MARGIN, y, width, lines.length * LINE_HEIGHT + 2, { color: WARNING }),
-      ...lines.map((content, index) =>
-        text(MARGIN + 2, y + 4.2 + index * LINE_HEIGHT, content, { bold: true, color: WARNING }),
-      ),
-    )
-    y += lines.length * LINE_HEIGHT + 5
+    const box = warningBox(warning, y - 1.5)
+    shapes.push(...box.shapes)
+    y = box.next
   }
 
   const messages = (severity: Severity) =>
@@ -694,18 +717,7 @@ function header(
     const advice = panel.holes.length ? ' Solve this before drilling.' : ''
     addWarning(`WARNING: ${warnings.join(' ')}${advice}`)
   }
-  if (unconfirmed.length) {
-    const values = unconfirmed.map(
-      (id) => `${HARDWARE_VALUES[id].label}, ${formatMm(settings.hardwareValues[id].value)} mm`,
-    )
-    const them = values.length > 1 ? 'they are' : 'it is'
-    const cutOrDrill = panel.sizeDependsOn?.some((id) => unconfirmed.includes(id))
-      ? 'cut or drill'
-      : 'drill'
-    addWarning(
-      `UNCONFIRMED: ${values.join('; ')}. Do not ${cutOrDrill} until ${them} checked against the real item.`,
-    )
-  }
+  if (unconfirmed.length) addWarning(unconfirmedWarning(unconfirmed, [panel], settings))
   return shapes
 }
 
