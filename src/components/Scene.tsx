@@ -1,14 +1,29 @@
-import { OrbitControls } from '@react-three/drei'
+import { Line, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { useState } from 'react'
-import { BoxGeometry, EdgesGeometry } from 'three'
+import { useMemo, useState } from 'react'
+import { BoxGeometry, EdgesGeometry, PlaneGeometry } from 'three'
+import {
+  cabinetArea,
+  findOverlaps,
+  legHeight,
+  obstacleArea,
+  type Overlap,
+  type WallArea,
+} from '../model/layout'
 import { bodyOrigin, generatePanels, panelExtent } from '../model/panels'
-import type { Cabinet, Settings, Vec3, Wall } from '../model/types'
+import type { Cabinet, Obstacle, Settings, Vec3, Wall } from '../model/types'
+import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
+import { useDragAlongWall } from './useDragAlongWall'
 
 const FLOOR_DEPTH = 1800
 const LEG_RADIUS = 20
 const LEG_INSET = 60
+
+const SELECTION_COLOR = '#0369a1'
+const SELECTION_MARGIN = 20
+const ERROR = { outline: '#dc2626', board: '#fecaca' }
+const WARNING = { outline: '#b45309', board: '#fef3c7' }
 
 const CAMERA = { fov: 45, near: 50, far: 100000 }
 
@@ -20,9 +35,14 @@ function distanceToFit(wall: Wall, aspect: number) {
 
 const unitBox = new BoxGeometry()
 const unitBoxEdges = new EdgesGeometry(unitBox)
+const unitSquareEdges = new EdgesGeometry(new PlaneGeometry())
 
 export function Scene({ showDoors }: { showDoors: boolean }) {
-  const { wall, settings, cabinets } = useProjectStore((s) => s.project)
+  const project = useProjectStore((s) => s.project)
+  const selectedId = useSelectionStore((s) => s.selectedId)
+  const select = useSelectionStore((s) => s.select)
+  const { wall, settings, cabinets, obstacles = [] } = project
+  const overlaps = findOverlaps(project)
 
   // Kept from the first render so that editing the wall does not move the camera.
   const [initialWall] = useState(wall)
@@ -37,22 +57,40 @@ export function Scene({ showDoors }: { showDoors: boolean }) {
         const distance = distanceToFit(initialWall, size.width / size.height)
         camera.position.set(target[0] + distance * 0.2, target[1] + distance * 0.25, distance)
       }}
+      onPointerMissed={(event) => {
+        if (event.type === 'click') select(undefined)
+      }}
     >
       <color attach="background" args={['#d6d3d1']} />
       <ambientLight intensity={2.2} />
       <directionalLight position={[3000, 5000, 6000]} intensity={1.4} />
       <OrbitControls makeDefault zoomToCursor target={target} maxDistance={80000} />
       <WallAndFloor wall={wall} />
+      {obstacles.map((obstacle) => (
+        <ObstacleModel
+          key={obstacle.id}
+          obstacle={obstacle}
+          selected={obstacle.id === selectedId}
+          overlapped={overlaps.some((o) => o.other.id === obstacle.id)}
+        />
+      ))}
       {cabinets.map((cabinet) => (
         <CabinetModel
           key={cabinet.id}
           cabinet={cabinet}
           settings={settings}
           showDoors={showDoors}
+          selected={cabinet.id === selectedId}
+          severity={worstSeverity(cabinet, overlaps)}
         />
       ))}
     </Canvas>
   )
+}
+
+function worstSeverity({ id }: Cabinet, overlaps: Overlap[]): Overlap['severity'] | undefined {
+  const own = overlaps.filter((o) => o.cabinet.id === id || o.other.id === id)
+  return own.find((o) => o.severity === 'error')?.severity ?? own[0]?.severity
 }
 
 function WallAndFloor({ wall }: { wall: Wall }) {
@@ -74,38 +112,153 @@ function WallAndFloor({ wall }: { wall: Wall }) {
   )
 }
 
+/** A rectangle drawn over everything else, so that cabinets in front do not hide it. */
+function Outline({
+  area,
+  z,
+  color,
+  margin = 0,
+  dashed = false,
+}: {
+  area: WallArea
+  z: number
+  color: string
+  margin?: number
+  dashed?: boolean
+}) {
+  const left = area.x.from - margin
+  const right = area.x.to + margin
+  const bottom = area.y.from - margin
+  const top = area.y.to + margin
+  const points = useMemo(
+    (): [number, number, number][] => [
+      [left, bottom, z],
+      [right, bottom, z],
+      [right, top, z],
+      [left, top, z],
+      [left, bottom, z],
+    ],
+    [left, right, bottom, top, z],
+  )
+  return (
+    <Line
+      points={points}
+      color={color}
+      lineWidth={4}
+      dashed={dashed}
+      dashSize={50}
+      gapSize={35}
+      // Transparent objects are drawn after the solid boards.
+      transparent
+      depthTest={false}
+      renderOrder={1}
+      raycast={() => null}
+    />
+  )
+}
+
+function ObstacleModel({
+  obstacle,
+  selected,
+  overlapped,
+}: {
+  obstacle: Obstacle
+  selected: boolean
+  overlapped: boolean
+}) {
+  const select = useSelectionStore((s) => s.select)
+  const { x, heightAboveFloor, width, height } = obstacle
+  const area = obstacleArea(obstacle)
+
+  return (
+    <>
+      <group
+        position={[x + width / 2, heightAboveFloor + height / 2, 1]}
+        scale={[width, height, 1]}
+        onClick={(event) => {
+          event.stopPropagation()
+          // A larger movement was orbiting.
+          if (event.delta <= 2) select(obstacle.id)
+        }}
+      >
+        <mesh>
+          <planeGeometry />
+          <meshBasicMaterial
+            color="#7c8f97"
+            polygonOffset
+            polygonOffsetFactor={-1}
+            polygonOffsetUnits={-1}
+          />
+        </mesh>
+        <lineSegments geometry={unitSquareEdges} raycast={() => null}>
+          <lineBasicMaterial color="#1c1917" />
+        </lineSegments>
+      </group>
+      {overlapped && <Outline area={area} z={1} color={WARNING.outline} dashed />}
+      {selected && <Outline area={area} z={1} color={SELECTION_COLOR} margin={SELECTION_MARGIN} />}
+    </>
+  )
+}
+
 interface CabinetModelProps {
   cabinet: Cabinet
   settings: Settings
   showDoors: boolean
+  selected: boolean
+  severity: Overlap['severity'] | undefined
 }
 
-function CabinetModel({ cabinet, settings, showDoors }: CabinetModelProps) {
+function CabinetModel({ cabinet, settings, showDoors, selected, severity }: CabinetModelProps) {
+  const startDrag = useDragAlongWall(cabinet)
+  const area = cabinetArea(cabinet, settings)
+  const legs = legHeight(cabinet, settings)
+  const highlight = severity && (severity === 'error' ? ERROR : WARNING)
   const origin = bodyOrigin(cabinet, settings)
   const panels = generatePanels(cabinet, settings).filter((p) => showDoors || p.kind !== 'door')
 
+  const front = origin.z + cabinet.depth + settings.boardThickness
+
   return (
-    <group position={[origin.x, origin.y, origin.z]}>
-      {panels.map((panel) => (
-        <Board key={panel.id} position={panel.position} extent={panelExtent(panel)} />
-      ))}
-      {[LEG_INSET, cabinet.width - LEG_INSET].flatMap((x) =>
-        [LEG_INSET, cabinet.depth - LEG_INSET].map((z) => (
-          <mesh
-            key={`${x}-${z}`}
-            position={[x, -settings.legHeight / 2, z]}
-            scale={[LEG_RADIUS, settings.legHeight, LEG_RADIUS]}
-          >
-            <cylinderGeometry args={[1, 1, 1, 24]} />
-            <meshStandardMaterial color="#44403c" />
-          </mesh>
-        )),
+    <>
+      <group
+        position={[origin.x, origin.y, origin.z]}
+        onPointerDown={startDrag}
+        // Keeps the click from reaching an obstacle behind the cabinet.
+        onClick={(event) => event.stopPropagation()}
+      >
+        {panels.map((panel) => (
+          <Board
+            key={panel.id}
+            position={panel.position}
+            extent={panelExtent(panel)}
+            color={highlight?.board ?? '#ffffff'}
+          />
+        ))}
+        {legs > 0 &&
+          [LEG_INSET, cabinet.width - LEG_INSET].flatMap((x) =>
+            [LEG_INSET, cabinet.depth - LEG_INSET].map((z) => (
+              <mesh
+                key={`${x}-${z}`}
+                position={[x, -legs / 2, z]}
+                scale={[LEG_RADIUS, legs, LEG_RADIUS]}
+              >
+                <cylinderGeometry args={[1, 1, 1, 24]} />
+                <meshStandardMaterial color="#44403c" />
+              </mesh>
+            )),
+          )}
+      </group>
+      {highlight && (
+        <Outline area={area} z={front} color={highlight.outline} dashed={severity === 'warning'} />
       )}
-    </group>
+      {selected && (
+        <Outline area={area} z={front} color={SELECTION_COLOR} margin={SELECTION_MARGIN} />
+      )}
+    </>
   )
 }
 
-function Board({ position, extent }: { position: Vec3; extent: Vec3 }) {
+function Board({ position, extent, color }: { position: Vec3; extent: Vec3; color: string }) {
   return (
     <group
       position={[
@@ -116,7 +269,12 @@ function Board({ position, extent }: { position: Vec3; extent: Vec3 }) {
       scale={[extent.x, extent.y, extent.z]}
     >
       <mesh geometry={unitBox}>
-        <meshStandardMaterial color="#ffffff" polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+        <meshStandardMaterial
+          color={color}
+          polygonOffset
+          polygonOffsetFactor={1}
+          polygonOffsetUnits={1}
+        />
       </mesh>
       <lineSegments geometry={unitBoxEdges}>
         <lineBasicMaterial color="#1c1917" />

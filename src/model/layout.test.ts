@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { cabinetArea, findFreeX, findOverlaps, freeWallLength, snapCabinetX } from './layout'
+import { DEFAULT_SETTINGS, TEMPLATES } from './templates'
+import type { Cabinet, Obstacle, Project } from './types'
+
+/** 800 wide, and 820 high including its legs. */
+const cabinet = (id: string, x: number, change: Partial<Cabinet> = {}): Cabinet => ({
+  id,
+  template: 'base-two-doors',
+  x,
+  ...TEMPLATES['base-two-doors'].defaults,
+  ...change,
+})
+
+const obstacle = (change: Partial<Obstacle> = {}): Obstacle => ({
+  id: 'o',
+  name: 'Pipe',
+  x: 0,
+  heightAboveFloor: 0,
+  width: 100,
+  height: 300,
+  ...change,
+})
+
+const project = (cabinets: Cabinet[], obstacles?: Obstacle[]): Project => ({
+  wall: { width: 4000, height: 2600 },
+  settings: DEFAULT_SETTINGS,
+  cabinets,
+  obstacles,
+})
+
+const overlaps = (...args: Parameters<typeof project>) =>
+  findOverlaps(project(...args)).map((o) => [o.severity, o.cabinet.id, o.other.id])
+
+describe('overlaps', () => {
+  it('reports each overlapping pair of cabinets once, as an error', () => {
+    expect(overlaps([cabinet('a', 0), cabinet('b', 799), cabinet('c', 3000)])).toEqual([
+      ['error', 'a', 'b'],
+    ])
+  })
+
+  it('does not count cabinets that touch side by side or one above the other', () => {
+    const above = cabinet('c', 0, { heightAboveFloor: 820 })
+    expect(overlaps([cabinet('a', 0), cabinet('b', 800), above])).toEqual([])
+  })
+
+  it('does not count fractional positions that touch apart from rounding', () => {
+    const x = 0.1 + 0.2
+    expect(overlaps([cabinet('a', x - 800), cabinet('b', 0.3)])).toEqual([])
+  })
+
+  it('counts the legs as part of a cabinet', () => {
+    expect(overlaps([cabinet('a', 0), cabinet('b', 0, { heightAboveFloor: 819 })])).toHaveLength(1)
+    expect(overlaps([cabinet('a', 0)], [obstacle({ height: 50 })])).toHaveLength(1)
+  })
+
+  it('reports an obstacle behind a cabinet as a warning, but not a window above it', () => {
+    const window = obstacle({ id: 'window', heightAboveFloor: 820 })
+    expect(overlaps([cabinet('a', 0)], [obstacle(), window])).toEqual([['warning', 'a', 'o']])
+  })
+})
+
+describe('snapping', () => {
+  const snap = (x: number, others: Cabinet[], change?: Partial<Cabinet>) =>
+    snapCabinetX(cabinet('moved', x, change), project(others), 50)
+
+  it('touches the nearest side of a neighbour exactly, from both sides', () => {
+    const neighbour = cabinet('a', 1501, { width: 733 })
+    for (const [dragged, expected] of [
+      [2280, 2234],
+      [2190, 2234],
+      [660, 701],
+      [745, 701],
+    ] as const) {
+      expect(snap(dragged, [neighbour])).toBe(expected)
+      expect(overlaps([neighbour, cabinet('moved', expected)])).toEqual([])
+    }
+  })
+
+  it('snaps to the wall ends and never leaves the wall', () => {
+    expect(snap(50, [])).toBe(0)
+    expect(snap(-900, [])).toBe(0)
+    expect(snap(3150, [])).toBe(3200)
+    expect(snap(9000, [])).toBe(3200)
+    expect(snap(300, [], { width: 4500 })).toBe(0)
+  })
+
+  it('leaves a cabinet out of reach where it is, at a whole millimetre', () => {
+    expect(snap(51.4, [])).toBe(51)
+  })
+
+  it('ignores cabinets at another height', () => {
+    expect(snap(1010, [cabinet('a', 200, { heightAboveFloor: 1400 })])).toBe(1010)
+  })
+
+  it('does not snap to a side where another cabinet is already in the way', () => {
+    const run = [cabinet('a', 1000), cabinet('b', 1800)]
+    expect(snap(1810, run)).toBe(1810)
+    expect(snap(2610, run)).toBe(2600)
+  })
+})
+
+describe('first free position', () => {
+  const free = (...args: Parameters<typeof project>) =>
+    findFreeX(cabinet('new', 0), project(...args))
+
+  it('uses the first gap that is wide enough', () => {
+    expect(free([])).toBe(0)
+    expect(free([cabinet('a', 799), cabinet('b', 2399)])).toBe(1599)
+    expect(free([cabinet('a', 799), cabinet('b', 2398)])).toBe(3198)
+  })
+
+  it('goes under a wall cabinet', () => {
+    expect(free([cabinet('a', 0, { heightAboveFloor: 1400 })])).toBe(0)
+  })
+
+  it('avoids obstacles, unless that leaves no space', () => {
+    expect(free([], [obstacle()])).toBe(100)
+    expect(free([cabinet('a', 0, { width: 2800 })], [obstacle({ x: 3300 })])).toBe(2800)
+  })
+
+  it('falls back to the left end when the wall is full', () => {
+    expect(free([cabinet('a', 0, { width: 2800 }), cabinet('b', 2800, { width: 500 })])).toBe(0)
+  })
+})
+
+describe('free wall length', () => {
+  it('counts cabinets above one another or overlapping once', () => {
+    expect(freeWallLength(project([]))).toBe(4000)
+    expect(
+      freeWallLength(
+        project([
+          cabinet('a', 2000),
+          cabinet('inside', 2100, { width: 300 }),
+          cabinet('above', 2400, { heightAboveFloor: 1400 }),
+        ]),
+      ),
+    ).toBe(2800)
+  })
+
+  it('ignores whatever is past the end of the wall', () => {
+    expect(freeWallLength(project([cabinet('a', 3900), cabinet('b', 4500)]))).toBe(3900)
+  })
+})
+
+it('treats a cabinet saved without a height above the floor as standing on the floor', () => {
+  const saved = cabinet('a', 0, { heightAboveFloor: undefined })
+  expect(cabinetArea(saved, DEFAULT_SETTINGS).y).toEqual({ from: 0, to: 820 })
+})

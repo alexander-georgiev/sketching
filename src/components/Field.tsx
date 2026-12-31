@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import type { Range } from '../model/templates'
 
 interface FieldProps<T> {
@@ -15,9 +15,17 @@ interface DraftFieldProps<T> extends FieldProps<T> {
   inputProps?: React.ComponentProps<'input'>
 }
 
+interface Edit<T> {
+  text: string
+  valueBefore: T
+  /** The value this edit last passed to onChange. */
+  applied: T
+}
+
 /**
  * Applies each valid keystroke at once. While the text is invalid, the value from before the edit
- * is used, so a half-typed or rejected entry never leaves an unintended value behind.
+ * is used, so a half-typed or rejected entry never leaves an unintended value behind. An edit ends
+ * when the value changes from outside, so that it cannot restore an outdated value.
  */
 function DraftField<T extends string | number>({
   label,
@@ -29,8 +37,9 @@ function DraftField<T extends string | number>({
   inputProps,
 }: DraftFieldProps<T>) {
   const id = useId()
-  const [draft, setDraft] = useState<string>()
-  const valueBeforeEdit = useRef(value)
+  const [edit, setEdit] = useState<Edit<T>>()
+  if (edit && edit.applied !== value) setEdit(undefined)
+  const draft = edit?.text
   const invalid = draft !== undefined && parse(draft) === undefined
 
   return (
@@ -45,15 +54,14 @@ function DraftField<T extends string | number>({
           value={draft ?? String(value)}
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-hint` : undefined}
-          onFocus={() => {
-            valueBeforeEdit.current = value
-          }}
           onChange={(event) => {
             const text = event.target.value
-            setDraft(text)
-            onChange(parse(text) ?? valueBeforeEdit.current)
+            const valueBefore = edit ? edit.valueBefore : value
+            const applied = parse(text) ?? valueBefore
+            setEdit({ text, valueBefore, applied })
+            onChange(applied)
           }}
-          onBlur={() => setDraft(undefined)}
+          onBlur={() => setEdit(undefined)}
           className={`w-full rounded border bg-white px-2 py-1.5 text-stone-900 outline-offset-1 focus-visible:outline-2 focus-visible:outline-sky-700 ${
             unit ? 'pr-10' : ''
           } ${invalid ? 'border-red-600' : 'border-stone-300'}`}
@@ -81,7 +89,8 @@ export function DimensionField({ range, ...field }: FieldProps<number> & { range
       unit="mm"
       hint={`Enter a whole number from ${min} to ${max}.`}
       parse={(text) => {
-        const number = Number(text)
+        // Number('') is 0, which is a valid position.
+        const number = text.trim() ? Number(text) : NaN
         return Number.isInteger(number) && number >= min && number <= max ? number : undefined
       }}
       inputProps={{ inputMode: 'numeric', autoComplete: 'off' }}
