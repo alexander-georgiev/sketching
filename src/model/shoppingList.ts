@@ -5,7 +5,7 @@ import { formatMm } from './geometry'
 import { SAMET_MASTER_110 } from './hinges'
 import { legPositions } from './legs'
 import { generatePanels } from './panels'
-import { TEMPLATES } from './templates'
+import { TEMPLATES, type HardwareItem } from './templates'
 import type { HardwareValueId, HolePurpose, Material, Project } from './types'
 
 export interface ShoppingItem {
@@ -34,7 +34,7 @@ export function shoppingList(project: Pick<Project, 'cabinets' | 'settings'>): S
   const boards = new Map<string, number>()
   const holes = new Map<HolePurpose, number>()
   const handles = new Map<string, number>()
-  const extra = new Map<string, number>()
+  const extra = new Map<string, HardwareItem>()
   let shelves = 0
   let banding = 0
   let legs = 0
@@ -57,11 +57,9 @@ export function shoppingList(project: Pick<Project, 'cabinets' | 'settings'>): S
       }
     }
     legs += legPositions(cabinet, settings).length
-    for (const { name, quantity } of TEMPLATES[cabinet.template].extraHardware?.(
-      cabinet,
-      settings,
-    ) ?? []) {
-      addTo(extra, name, quantity)
+    for (const item of TEMPLATES[cabinet.template].extraHardware?.(cabinet, settings) ?? []) {
+      const quantity = item.quantity + (extra.get(item.name)?.quantity ?? 0)
+      extra.set(item.name, { ...item, quantity })
     }
   }
 
@@ -103,11 +101,11 @@ export function shoppingList(project: Pick<Project, 'cabinets' | 'settings'>): S
     ...[...handles]
       .sort(([a], [b]) => Number(a) - Number(b))
       .map(([spacing, quantity]) => ({ name: `Handle, ${spacing} mm hole spacing`, quantity })),
-    ...[...extra].map(([name, quantity]) => ({ name, quantity })),
+    ...extra.values(),
     {
       name: 'Leg',
       quantity: legs,
-      note: `Adjustable, ${formatMm(settings.legHeight)} mm. 4 for each cabinet on legs.`,
+      note: `Adjustable, ${formatMm(settings.legHeight)} mm. 4 for each cabinet on legs, and 2 more under a divider.`,
     },
     {
       name: 'Countertop',

@@ -27,7 +27,8 @@ const FACE_DOWEL: HoleSpec = { purpose: 'dowel', diameter: 8, depth: 12 }
 const END_DOWEL: HoleSpec = { purpose: 'dowel', diameter: 8, depth: 20 }
 
 const SHELF_PIN: HoleSpec = { purpose: 'shelf-pin', diameter: 5, depth: 12 }
-const PIN_FROM_FRONT = 37
+/** 37 from the front edge of the cabinet's sides, which shelves are 20 behind. */
+const PIN_FROM_SHELF_FRONT = 17
 const PIN_FROM_SHELF_REAR = 50
 /** How far a shelf can be lowered and raised to its spare pin holes. */
 export const SPARE_PIN_OFFSETS = [-32, 32]
@@ -164,6 +165,9 @@ export function isClear({ from, to }: Span, clearSpace: Span, hinges: Span[]): b
  * The shelf rests on the pins, so they are centred half a pin below its underside. A spare set is
  * left out if the shelf or its pins would not fit there: outside the clear space, which also keeps
  * the pins away from the joints above and below, or level with a hinge.
+ *
+ * Depths are measured from the shelf, so that the pins at both of its ends match even where one of the
+ * supports, such as a divider, is less deep than the other.
  */
 export function drillShelfPins(
   shelf: Panel,
@@ -178,7 +182,7 @@ export function drillShelfPins(
 
   return [0, ...SPARE_PIN_OFFSETS.filter(fits)].flatMap((offset) =>
     [
-      surfaceCoordinate(support, 'front') - PIN_FROM_FRONT,
+      surfaceCoordinate(shelf, 'front') - PIN_FROM_SHELF_FRONT,
       surfaceCoordinate(shelf, 'rear') + PIN_FROM_SHELF_REAR,
     ].map((z) =>
       drillHole(

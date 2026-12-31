@@ -16,6 +16,7 @@ import { bodyOrigin, generatePanels } from '../model/panels'
 import type { Cabinet, Obstacle, Panel, Settings, Severity, Vec3, Wall } from '../model/types'
 import { useSelectionStore } from '../selection'
 import { useProjectStore } from '../store'
+import { HangingRail } from './HangingRail'
 import { Sink } from './Sink'
 import { useDragAlongWall } from './useDragAlongWall'
 
@@ -255,6 +256,7 @@ const CabinetModel = memo(function CabinetModel({
           />
         ))}
         {cabinet.template === 'sink-base' && <Sink cabinet={cabinet} />}
+        {cabinet.template === 'wardrobe' && <HangingRail cabinet={cabinet} settings={settings} />}
         {legPositions(cabinet, settings).map(({ x, z }) => (
           <mesh
             key={`${x}-${z}`}

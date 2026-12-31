@@ -61,6 +61,7 @@ export type TemplateId =
   | 'wall-cabinet'
   | 'open-shelf-unit'
   | 'drawer-base'
+  | 'wardrobe'
 
 export interface Cabinet extends Partial<CabinetOptions> {
   id: string
@@ -103,6 +104,7 @@ export type PanelKind =
   | 'top'
   | 'top-rail'
   | 'back-rail'
+  | 'divider'
   | 'thin-back'
   | 'adjustable-shelf'
   | 'fixed-shelf'

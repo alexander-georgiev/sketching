@@ -5,10 +5,11 @@ import { baseTwoDoors } from './baseTwoDoors'
 import { openShelfUnit } from './openShelfUnit'
 import { sinkBase } from './sinkBase'
 import { drawerBase } from './drawerBase'
-import type { Range, Template } from './template'
+import type { HardwareItem, Range, Template } from './template'
 import { wallCabinet } from './wallCabinet'
+import { wardrobe } from './wardrobe'
 
-export type { Range, Template }
+export type { HardwareItem, Range, Template }
 
 /** The catalogue, in the order in which the sidebar offers it. */
 export const TEMPLATES: Record<TemplateId, Template> = {
@@ -18,6 +19,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
   'drawer-base': drawerBase,
   'wall-cabinet': wallCabinet,
   'open-shelf-unit': openShelfUnit,
+  wardrobe,
 }
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES) as TemplateId[]

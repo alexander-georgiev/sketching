@@ -10,6 +10,7 @@ export interface Range {
 export interface HardwareItem {
   name: string
   quantity: number
+  note?: string
 }
 
 /** A catalogue entry. Each has its own file here, and is listed in TEMPLATES. */
@@ -17,6 +18,8 @@ export interface Template {
   label: string
   /** Whether legs of the project's leg height carry the body. */
   onLegs: boolean
+  /** Whether a divider stands in the middle of its bottom, which then needs legs there too. */
+  hasDivider?: boolean
   /** Whether it counts as a base cabinet, which a countertop lies on (plan section 4.9). */
   isBaseCabinet: boolean
   defaults: Pick<Cabinet, 'name' | 'heightAboveFloor' | 'width' | 'height' | 'depth'>

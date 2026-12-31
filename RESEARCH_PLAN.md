@@ -98,6 +98,7 @@ Sides run the full height. Horizontal panels sit between them.
 | Top | `(W − 2T) × D` | Wall cabinet, open shelf unit, wardrobe |
 | Top rail ×2 | `(W − 2T) × 100` | Base cabinets, sink base, drawer base |
 | Back rail | `(W − 2T) × 100` | Wall cabinet (at the top, for hanging), sink base (at the bottom) |
+| Divider | From the bottom to the top shelf, `D − 20` deep | Wardrobe |
 | Thin back | `(W − 2) × (H − 2)`, 3 mm | All except the sink base |
 | Adjustable shelf | `(W − 2T − 2) × (D − 20)` | Per template |
 | Fixed shelf | `(W − 2T) × (D − 20)` | Section 4.6 |
@@ -160,12 +161,12 @@ Positions along a joint of length `J`, rounded to whole mm:
 | Panels, `J` under 250 | `J/5` | `2J/5` |
 | Panels, `J` 250 or more | 50 | 82 |
 
-Cam holes go on the least visible face: the underside of bottoms and shelves, the top of tops and top rails, and the rear of back rails.
+Cam holes go on the least visible face: the underside of bottoms and shelves, the top of tops and top rails, and the rear of back rails. Those of the divider go on the side of the shelves.
 
 ### 4.6 Shelves
 
 - Cabinets taller than 1200 get one fixed shelf near mid-height. The wardrobe follows section 6 instead.
-- Adjustable shelves rest on four Ø5 pins, 12 deep: 37 from the side's front edge and 50 forward of the shelf's rear edge. Each shelf gets a spare set of holes 32 above and below.
+- Adjustable shelves rest on four Ø5 pins, 12 deep: 37 from the side's front edge and 50 forward of the shelf's rear edge. In a divider they are at the same depths, which is 17 from its own front edge. Each shelf gets a spare set of holes 32 above and below.
 - **Heights:** shelves start evenly spaced in the clear space, to the nearest 0.5. A fixed shelf is placed first, at mid-height. It divides the adjustable shelves equally above and below it, with an odd one above. Each shelf then moves the smallest distance that keeps it 5 clear of every hinge (taken as 60 long). For an adjustable shelf that includes its pins, and the shelf and pins at both spare heights. A shelf moves at most half an opening, and neighbouring shelves share the opening between them equally. If there is no such height, spare sets that do not fit are left out. If the shelf itself still does not fit, it stays evenly spaced and the design gets a warning.
 - An unsupported span over 800 gives a warning. This is an editable rule of thumb, not a load calculation.
 
@@ -216,9 +217,9 @@ Only a thickness (default 38) that adds to height, and a total length on the sho
 | Drawer base | 600 × 720 × 560, on legs | 3 equal drawers |
 | Wall cabinet | 800 × 720 × 320, bottom at 1400 | 1 or 2 doors, 2 adjustable shelves, back rail at the top |
 | Open shelf unit | 800 × 1800 × 400, no legs | No doors, 1 fixed and 3 adjustable shelves |
-| Wardrobe | 1200 × 2100 × 600 | 2 doors, layout below |
+| Wardrobe | 1200 × 2100 × 600, on legs | 2 doors, layout below |
 
-**Wardrobe layout:** a full-width fixed shelf leaves 300 clear below the top. A divider runs from the bottom to that shelf, making two compartments 573 wide. One side has a hanging rail. The other has one fixed middle shelf and adjustable shelves.
+**Wardrobe layout:** a full-width fixed shelf leaves 300 clear below the top. A divider runs from the bottom to that shelf, making two compartments 573 wide. One side has a hanging rail. The other has one fixed middle shelf and four adjustable shelves. Two of the legs are under the divider.
 
 ## 7. Exports
 

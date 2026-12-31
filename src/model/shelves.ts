@@ -82,25 +82,38 @@ interface ShelfFittings {
   adjustable: number
   /** Whether it has a fixed shelf at any height, and not only when it is taller than 1200. */
   alwaysFixed?: boolean
+  /** The name of the fixed shelf, if the cabinet has others. */
+  fixedShelfName?: string
   sides: Sides
+  /** The heights between which the shelves go. From the bottom to the top, if left out. */
+  clearSpace?: Span
+  /** The doors that hang on `sides`. */
   doors: Panel[]
   hasBackRail?: boolean
 }
 
 /**
- * All the shelves between the sides of a cabinet, with their holes. A fixed shelf near mid-height
- * divides the adjustable ones equally. An odd one goes above it, which leaves the higher openings
- * at the bottom.
+ * All the shelves of a cabinet, or of one of its compartments, with their holes. A fixed shelf
+ * near mid-height divides the adjustable ones equally. An odd one goes above it, which leaves the
+ * higher openings at the bottom.
  */
 export function fitShelves(
-  { adjustable, alwaysFixed = false, sides, doors, hasBackRail = false }: ShelfFittings,
+  {
+    adjustable,
+    alwaysFixed = false,
+    fixedShelfName,
+    sides,
+    clearSpace,
+    doors,
+    hasBackRail = false,
+  }: ShelfFittings,
   cabinet: Cabinet,
   settings: Settings,
 ): { shelves: Panel[]; holes: PanelHole[]; problems: ProblemOnPanels[] } {
   const { boardThickness: T } = settings
   const rear = hasBackRail ? T : 0
   const hinges = doors.flatMap((door) => hingeSpans(door, settings))
-  const body: Span = { from: T, to: cabinet.height - T }
+  const body: Span = clearSpace ?? { from: T, to: cabinet.height - T }
 
   const shelves: Panel[] = []
   const holes: PanelHole[] = []
@@ -123,7 +136,13 @@ export function fitShelves(
   let spaces = [{ clearSpace: body, count: adjustable }]
   if (alwaysFixed || cabinet.height > TALLEST_WITHOUT_FIXED_SHELF) {
     const [place] = placeShelves('fixed', 1, body, hinges, T)
-    const shelf = fixedShelf(cabinet, settings, { id: 'fixed-shelf', underside: place!.underside, rear })
+    const shelf = fixedShelf(cabinet, settings, {
+      id: 'fixed-shelf',
+      name: fixedShelfName,
+      sides,
+      underside: place!.underside,
+      rear,
+    })
     add(shelf, place!)
     holes.push(...joinToSides(shelf, 'panel', 'bottom', sides, settings))
     const below = Math.floor(adjustable / 2)
@@ -141,6 +160,7 @@ export function fitShelves(
     const shelf = adjustableShelf(cabinet, settings, {
       id: `shelf-${number}`,
       fullName: places.length > 1 ? `Adjustable shelf ${number}` : undefined,
+      sides,
       underside: place.underside,
       rear,
     })

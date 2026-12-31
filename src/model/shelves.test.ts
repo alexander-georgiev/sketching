@@ -76,7 +76,9 @@ describe('shelf heights', () => {
 })
 
 describe('the fixed shelf of a tall cabinet', () => {
-  const canBeTall = (id: TemplateId) => id !== 'open-shelf-unit' && TEMPLATES[id].limits.height.max > 1200
+  // These have fixed shelves at any height.
+  const always: TemplateId[] = ['open-shelf-unit', 'wardrobe']
+  const canBeTall = (id: TemplateId) => !always.includes(id) && TEMPLATES[id].limits.height.max > 1200
   it.each(TEMPLATE_IDS.filter(canBeTall))('is there from 1201 high: %s', (template) => {
     const count = (height: number) => {
       const kinds = panelsOf(template, { height }).map((p) => p.kind)

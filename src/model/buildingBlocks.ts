@@ -1,4 +1,5 @@
-import { cabinetHandleSpacing, drillHandle, type HandleEnd } from './handles'
+import { surfaceCoordinate } from './geometry'
+import { cabinetHandleSpacing, drillHandle, type HandlePlace } from './handles'
 import { hangDoor } from './hinges'
 import {
   drillJoint,
@@ -69,6 +70,7 @@ export function board(settings: Settings, spec: BoardSpec): Panel {
   }
 }
 
+/** The two upright panels that a compartment is between: the cabinet's sides, or one and a divider. */
 export interface Sides {
   left: Panel
   right: Panel
@@ -150,30 +152,57 @@ export function topRails(cabinet: Cabinet, settings: Settings): { front: Panel; 
   }
 }
 
+/** An upright panel standing on the bottom, as deep as the fixed shelf that lies on it. */
+export function divider(
+  cabinet: Cabinet,
+  settings: Settings,
+  { x, to }: { x: number; to: number },
+): Panel {
+  const { boardThickness: T } = settings
+  return board(settings, {
+    id: 'divider',
+    kind: 'divider',
+    name: 'Divider',
+    length: [to - T, 'y'],
+    width: [cabinet.depth - SHELF_SETBACK, 'z'],
+    bandedEdges: FRONT_EDGE,
+    position: { x, y: T, z: 0 },
+  })
+}
+
 export interface ShelfSpec {
   id: string
+  /** Shared by identical shelves, if it is not the usual name. */
+  name?: string
   /** Tells several shelves of one cabinet apart. */
   fullName?: string
+  /** The upright panels that carry it. */
+  sides: Sides
   /** The height of its underside. */
   underside: number
   /** How far it stops short of the rear edges of the sides, for a back rail. */
   rear?: number
 }
 
+function widthBetween({ left, right }: Sides): Span {
+  return { from: surfaceCoordinate(left, 'right'), to: surfaceCoordinate(right, 'left') }
+}
+
 export function adjustableShelf(
   cabinet: Cabinet,
   settings: Settings,
-  { id, fullName, underside, rear = 0 }: ShelfSpec,
+  { id, name = 'Adjustable shelf', fullName, sides, underside, rear = 0 }: ShelfSpec,
 ): Panel {
+  const { from, to } = widthBetween(sides)
   return board(settings, {
     id,
     kind: 'adjustable-shelf',
-    name: 'Adjustable shelf',
+    name,
     fullName,
-    length: [innerWidth(cabinet, settings) - 2 * SHELF_SIDE_CLEARANCE, 'x'],
+    length: [to - from - 2 * SHELF_SIDE_CLEARANCE, 'x'],
     width: [cabinet.depth - SHELF_SETBACK - rear, 'z'],
     bandedEdges: FRONT_EDGE,
-    position: { x: settings.boardThickness + SHELF_SIDE_CLEARANCE, y: underside, z: rear },
+    position: { x: from + SHELF_SIDE_CLEARANCE, y: underside, z: rear },
   })
 }
 
@@ -181,17 +210,18 @@ export function adjustableShelf(
 export function fixedShelf(
   cabinet: Cabinet,
   settings: Settings,
-  { id, fullName, underside, rear = 0 }: ShelfSpec,
+  { id, name = 'Fixed shelf', fullName, sides, underside, rear = 0 }: ShelfSpec,
 ): Panel {
+  const { from, to } = widthBetween(sides)
   return board(settings, {
     id,
     kind: 'fixed-shelf',
-    name: 'Fixed shelf',
+    name,
     fullName,
-    length: [innerWidth(cabinet, settings), 'x'],
+    length: [to - from, 'x'],
     width: [cabinet.depth - SHELF_SETBACK - rear, 'z'],
     bandedEdges: FRONT_EDGE,
-    position: { x: settings.boardThickness, y: underside, z: rear },
+    position: { x: from, y: underside, z: rear },
   })
 }
 
@@ -285,7 +315,7 @@ export function fitDoors(
     sides,
     shelves,
     handleAt,
-  }: { doors: Panel[]; sides: Sides; shelves: Panel[]; handleAt: HandleEnd },
+  }: { doors: Panel[]; sides: Sides; shelves: Panel[]; handleAt: HandlePlace },
   cabinet: Cabinet,
   settings: Settings,
 ): { holes: PanelHole[]; problems: ProblemOnPanels[] } {

@@ -49,6 +49,14 @@ export const CABINET_OPTIONS = {
       { value: 4, label: '4' },
     ],
   }),
+  hangingRailSide: option({
+    label: 'Hanging rail',
+    default: 'left',
+    choices: [
+      { value: 'left', label: 'On the left' },
+      { value: 'right', label: 'On the right' },
+    ],
+  }),
   drawerBottom: option({
     label: 'Drawer bottoms',
     default: 'board',
